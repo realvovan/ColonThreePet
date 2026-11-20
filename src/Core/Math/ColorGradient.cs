@@ -21,7 +21,7 @@ public sealed class GradientStopCollectionBuilder {
 	}
 }
 
-public abstract class ColorGradient : ColorProvider {
+public abstract class ColorGradient : ColorSource {
 	protected readonly GradientStopCollection gradientStops;
 
 	public override int GetHashCode() {

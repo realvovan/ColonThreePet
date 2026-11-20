@@ -6,12 +6,12 @@ namespace ColonThreePet.Core.Instances;
 
 public sealed class RectangleRenderComponent : RenderComponent {
 	// property fields
-	private ColorProvider backgroundColor = Color3.FromRGB(0,0,0);
+	private ColorSource backgroundColor = Color3.FromRGB(0,0,0);
 	//
 
 	private readonly Rectangle rect = new();
 
-	public ColorProvider BackgroundColor {
+	public ColorSource BackgroundColor {
 		get => this.backgroundColor;
 		set {
 			this.setPropertyAndNotify(ref this.backgroundColor, value);

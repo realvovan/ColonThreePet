@@ -2,7 +2,7 @@
 
 namespace ColonThreePet.Core.Math;
 
-public class Color3(byte r, byte g, byte b) : ColorProvider {
+public class Color3(byte r, byte g, byte b) : ColorSource {
 	public byte R { get; } = r;
 	public byte G { get; } = g;
 	public byte B { get; } = b;
