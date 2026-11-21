@@ -9,7 +9,7 @@ namespace ColonThreePet.Core.Instances;
 /// </summary>
 public sealed class Workspace : ServiceInstance {
 	// property fields
-	private double gravity = 500d, airDrag = 1.5d, bounceThreshold = 5d;
+	private double gravity = 720d, airDrag = 0.15d, bounceThreshold = 5d;
 	//
 
 	private bool isStarted = false;

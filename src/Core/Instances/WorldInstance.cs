@@ -13,7 +13,7 @@ public sealed class WorldInstance : Instance {
 	/// </summary>
 	public Vector2d Position {
 		get => this.position;
-		set => this.setPropertyAndNotify(ref this.position, clampToMinVector(value));
+		set => this.setPropertyAndNotify(ref this.position, value);
 	}
 	/// <summary>
 	/// Determines the dimetions of an instance (width, height)
