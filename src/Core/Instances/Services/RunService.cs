@@ -1,14 +1,9 @@
-﻿using ColonThreePet.Core.RunServiceUtils;
+﻿using ColonThreePet.Core.Events;
+using ColonThreePet.Core.RunServiceUtils;
 using System.Diagnostics;
 using System.Windows.Media;
 
 namespace ColonThreePet.Core.Instances;
-
-/// <summary>
-/// Encapsulates a method that runs every frame
-/// </summary>
-/// <param name="dt">Time between the previous and current frames (delta time)</param>
-public delegate void Tick(double dt);
 
 /// <summary>
 /// Service responsible for runtime activies
@@ -21,11 +16,11 @@ public sealed class RunService : ServiceInstance {
 	/// <summary>
 	/// Fires after every physics simulation step
 	/// </summary>
-	public event Tick? Heartbeat;
+	public SafeEvent<double> Heartbeat { get; } = new();
 	/// <summary>
 	/// Fires just before objects are rendered
 	/// </summary>
-	public event Tick? Render;
+	public SafeEvent<double> Render { get; } = new();
 
 	internal void start() {
 		if (this.physicsThread is not null) return;
@@ -49,8 +44,8 @@ public sealed class RunService : ServiceInstance {
 		this.physicsThread = null;
 		this.physicsCts = null;
 
-		this.Heartbeat = null;
-		this.Render = null;
+		this.Heartbeat.UnsubscribeAll();
+		this.Render.UnsubscribeAll();
 	}
 
 	private void onRender(object? sender, EventArgs args) {
@@ -63,12 +58,7 @@ public sealed class RunService : ServiceInstance {
 		double dt = (e.RenderingTime - lastRenderTime).TotalSeconds;
 		lastRenderTime = e.RenderingTime;
 
-		try {
-			this.Render?.Invoke(dt);
-		} catch (Exception ex) {
-			// TODO add proper error handling
-			Console.WriteLine(ex.Message);
-		}
+		this.Render.Invoke(dt);
 	}
 
 	private void runPhysics(CancellationToken ct) {
@@ -84,12 +74,7 @@ public sealed class RunService : ServiceInstance {
 			last = now;
 
 			while (accumulator >= STEP) {
-				try {
-					this.Heartbeat?.Invoke(STEP);
-				} catch (Exception ex) {
-					// TODO add proper error handling
-					Console.WriteLine(ex.Message);
-				}
+				this.Heartbeat.Invoke(STEP);
 				accumulator -= STEP;
 			}
 			

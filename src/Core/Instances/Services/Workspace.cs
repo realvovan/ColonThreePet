@@ -50,17 +50,17 @@ public sealed class Workspace : ServiceInstance {
 	internal void start(bool disableWpf) {
 		if (this.isStarted) throw new InvalidOperationException("Main scene has already been launched.");
 		this.isStarted = true;
-		Engine.GetService<RunService>().Render += dt => {
+		Engine.GetService<RunService>().Render.Subscribe(dt => {
 			lock (this.onRenderActionsQueue) {
 				foreach (Action i in this.onRenderActionsQueue.Values) {
 					i.Invoke();
 				}
 				this.onRenderActionsQueue.Clear();
 			}
-		};
-		Engine.GetService<RunService>().Heartbeat += dt => {
+		});
+		Engine.GetService<RunService>().Heartbeat.Subscribe(dt => {
 			PhysicsComponent.stepWorld(dt);
-		};
+		});
 
 		if (!disableWpf) {
 			this.application.MainWindow = this.mainScene;
