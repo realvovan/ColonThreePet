@@ -4,6 +4,9 @@ using System.Windows.Shapes;
 
 namespace ColonThreePet.Core.Instances;
 
+/// <summary>
+/// When parented to <see cref="WorldInstance"/>, renders it as a rectangle on the screen.
+/// </summary>
 public sealed class RectangleRenderComponent : RenderComponent {
 	// property fields
 	private ColorSource backgroundColor = Color3.FromRGB(0,0,0);

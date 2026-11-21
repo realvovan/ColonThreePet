@@ -21,16 +21,22 @@ public sealed class Workspace : ServiceInstance {
 	/// <inheritdoc cref="Application.Exit"/>
 	public event EventHandler<ExitEventArgs>? ApplicationExit;
 
+	/// <summary>
+	/// Determines the acceleration due to gravity applied to <see cref="PhysicsComponent"/>
+	/// with the <see cref="PhysicsComponent.IsAffectedByGravity"/> property set to <c>true</c>
+	/// </summary>
 	public double Gravity {
 		get => this.gravity;
 		set => this.setPropertyAndNotify(ref this.gravity, value);
 	}
 
+	/// <summary>Determines by how much velocity of <see cref="PhysicsComponent"/> decays.</summary>
 	public double AirDrag {
 		get => this.airDrag;
 		set => this.setPropertyAndNotify(ref this.airDrag, value);
 	}
 
+	/// <summary>Impact speeds below this never bounce./// </summary>
 	public double BounceThreshold {
 		get => this.bounceThreshold;
 		set => this.setPropertyAndNotify(ref this.bounceThreshold, value);
@@ -38,6 +44,7 @@ public sealed class Workspace : ServiceInstance {
 
 	// technically isnt safe since you can cast it to a list
 	// but i dont want to reallocate it on every read
+	/// <summary>A list of all <see cref="PhysicsComponent"/> instances present in the world</summary>
 	internal IReadOnlyList<PhysicsComponent> PhysicsComponentsIndex => this.physicsComponentsIndex;
 
 	internal void start(bool disableWpf) {

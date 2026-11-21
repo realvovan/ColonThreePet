@@ -3,6 +3,10 @@ using static System.Math;
 
 namespace ColonThreePet.Core.Instances;
 
+/// <summary>
+/// When parented to <see cref="WorldInstance"/>, allows its parent to be affected by gravity, experience collisions,
+/// and other physical properties
+/// </summary>
 public sealed class PhysicsComponent : Instance {
 	// property fields
 	private bool isEnabled = true, isActive = false, canCollide = true, isAnchored = false, affectedByGravity = true;
@@ -10,6 +14,7 @@ public sealed class PhysicsComponent : Instance {
 	private PhysicsComponent? standingOnFrontBuffer, standingOnBackBuffer;
 	private double vx, vy;
 
+	/// <summary>Toggles whether or not the component is enabled.</summary>
 	public bool IsEnabled {
 		get => this.isEnabled;
 		set {
@@ -18,36 +23,53 @@ public sealed class PhysicsComponent : Instance {
 		}
 	}
 
+	/// <summary>Indicated if the component is active in the world</summary>
 	public bool IsActive {
 		get => this.isActive;
 		private set => this.setPropertyAndNotify(ref this.isActive, value);
 	}
 
+	/// <summary>Determines whether this <see cref="PhysicsComponent"/> may collide with other <see cref="PhysicsComponent"/></summary>
 	public bool CanCollide {
 		get => this.canCollide;
 		set => this.setPropertyAndNotify(ref this.canCollide, value);
 	}
 
+	/// <summary>Determines whether this <see cref="PhysicsComponent"/> is immovable by physics</summary>
 	public bool IsAnchored {
 		get => this.isAnchored;
 		set => this.setPropertyAndNotify(ref this.isAnchored, value);
 	}
 
+	/// <summary>
+	/// Determines whether this <see cref="PhysicsComponent"/> is pulled down by gravity.
+	/// If set to <c>false</c>, it is still affected by the <see cref="Velocity"/> property and air drag.
+	/// </summary>
 	public bool IsAffectedByGravity {
 		get => this.affectedByGravity;
 		set => this.setPropertyAndNotify(ref this.affectedByGravity, value);
 	}
 
+	/// <summary>
+	/// Determines how bouncy this <see cref="PhysicsComponent"/> is when it collides with anotehr one.
+	/// The greater it is the more bouncy it is. 0 = min, 1 = max.
+	/// </summary>
 	public double Bounciness {
 		get => this.bounciness;
 		set => this.setPropertyAndNotify(ref this.bounciness, value);
 	}
 
+	/// <summary>
+	/// Friction coefficient. 0 = no friction.
+	/// </summary>
 	public double Friction {
 		get => this.friction;
 		set => this.setPropertyAndNotify(ref this.friction, value);
 	}
 
+	/// <summary>
+	/// The object this one is resting on top of (null when in the air).
+	/// </summary>
 	public PhysicsComponent? StandingOn {
 		get => this.standingOnFrontBuffer;
 		set => this.setPropertyAndNotify(ref this.standingOnFrontBuffer, value);

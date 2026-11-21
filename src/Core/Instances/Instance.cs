@@ -140,6 +140,9 @@ public abstract class Instance {
 		}
 	}
 
+	/// <summary>
+	/// Returns a list containing all of the instance's children
+	/// </summary>
 	public IList<Instance> GetChildren() {
 		var children = new List<Instance>();
 		foreach (var bucket in this.children.Values) {
@@ -152,6 +155,10 @@ public abstract class Instance {
 		return children;
 	}
 
+	/// <summary>
+	/// Returns a list containing all of the instance's children matching a provided type
+	/// </summary>
+	/// <typeparam name="T">Type of children to return</typeparam>
 	public IList<T> GetChildrenOfType<T>() where T : Instance {
 		var children = new List<T>();
 		foreach (var bucket in this.children.Values) {
@@ -197,12 +204,26 @@ public abstract class Instance {
 		parent?.DescendantsChanged.Invoke(parent, new DescendantChangedArgs(this, DescendantChangedArgs.ChangeType.Added));
 	}
 
+	/// <summary>
+	/// Updates a provided property and invokes <see cref="Instance.PropertyChanged"/> event
+	/// if the old and new values differ
+	/// </summary>
+	/// <param name="property">Reference to the property to update</param>
+	/// <param name="value">Value that will be set to the property</param>
+	/// <param name="propertyName">Name of the property to be passed in <see cref="PropertyChangedEventArgs"/>.
+	/// If not provided, the name of the called will be used
+	/// </param>
 	protected void setPropertyAndNotify<T>(ref T property, T value, [CallerMemberName] string? propertyName = null) {
 		if (Object.Equals(property, value)) return;
 		property = value;
 		this.PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName!));
 	}
 	// this exists in case you cannot use setPropertyAndNotify<T>(...)
+	/// <summary>
+	/// Invokes <see cref="Instance.PropertyChanged"/>. Used when <see cref="Instance.setPropertyAndNotify{T}(ref T, T, string?)"/>
+	/// cannot be applied
+	/// </summary>
+	/// <param name="propertyName">Name of the property to be passed in <see cref="PropertyChangedEventArgs"/>.</param>
 	protected void notifyPropertyChange([CallerMemberName] string? propertyName = null) {
 		this.PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName!));
 	}
