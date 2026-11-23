@@ -2,27 +2,8 @@
 
 namespace ColonThreePet.Core.Math;
 
-public sealed class GradientStopCollectionBuilder {
-	private GradientStopCollection gradientStops = new();
-
-	public bool Built { get; private set; } = false;
-
-	public GradientStopCollectionBuilder AddColor(Color3 color, double offset) {
-		if (this.Built) throw new InvalidOperationException("Cannot add color to a built GradientStopCollectionBuilder");
-		this.gradientStops.Add(new GradientStop(Color.FromRgb(color.R, color.G, color.B), offset));
-		return this;
-	}
-
-	public GradientStopCollection Build() {
-		this.Built = true;
-		if (this.gradientStops.Count == 0)
-			this.gradientStops.Add(new GradientStop(Color.FromRgb(255, 255, 255), 0));
-		return this.gradientStops;
-	}
-}
-
 public abstract class ColorGradient : ColorSource {
-	protected readonly GradientStopCollection gradientStops;
+	protected readonly IReadOnlyList<ColorGradientElement> gradientStops;
 
 	public override int GetHashCode() {
 		var hash = new HashCode();
@@ -36,13 +17,19 @@ public abstract class ColorGradient : ColorSource {
 		return false;
 	}
 
+	protected GradientStopCollection getGradientStops() {
+		var stops = new GradientStopCollection(this.gradientStops.Count);
+		for (int i = 0; i < this.gradientStops.Count; i++) {
+			var element = this.gradientStops[i];
+			stops.Add(new GradientStop(Color.FromRgb(element.Color.R, element.Color.G, element.Color.B), element.Offset));
+		}
+		return stops;
+	}
+
 	public ColorGradient(Color3 color) {
-		this.gradientStops = new GradientStopCollectionBuilder().AddColor(color, 0d).Build();
+		this.gradientStops = new ColorGradientSequenceBuilder().AddColor(color, 0d).Build();
 	}
-	public ColorGradient(GradientStopCollection colors) {
-		this.gradientStops = colors;
-	}
-	public ColorGradient(GradientStopCollectionBuilder colorBuilder) {
+	public ColorGradient(ColorGradientSequenceBuilder colorBuilder) {
 		this.gradientStops = colorBuilder.Build();
 	}
 
