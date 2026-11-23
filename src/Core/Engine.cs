@@ -62,5 +62,9 @@ public sealed class EngineInstance : Instance {
 
 	internal bool isMainThread(int currentThreadId) => this.mainThreadId == currentThreadId;
 
+	public override void Destroy() {
+		throw new InvalidOperationException($"{this} cannot be destroyed because it is the root.");
+	}
+
 	internal EngineInstance() : base(skipThreadVerification: true) { }
 }
