@@ -1,6 +1,7 @@
 ﻿using ColonThreePet.Core.Interfaces;
 using ColonThreePet.Core.Events;
 using System.Runtime.CompilerServices;
+using ColonThreePet.Core.Exceptions;
 
 namespace ColonThreePet.Core.Instances;
 
@@ -131,12 +132,21 @@ public abstract class Instance {
 	/// Loops over all the children of the <see cref="Instance"/> and executes a provided <see cref="Action"/>
 	/// </summary>
 	public void ForEachChild(Action<Instance> action) {
-		foreach (var bucket in this.children.Values) {
-			var child = bucket.First;
-			while (child is not null) {
-				action(child.Value);
-				child = child.Next;
+		try {
+			foreach (var bucket in this.children.Values) {
+				var child = bucket.First;
+				while (child is not null) {
+					action(child.Value);
+					child = child.Next;
+				}
 			}
+		} catch (InvalidOperationException e) {
+			if (e.Message == "Collection was modified; enumeration operation may not execute.") {
+				throw new InvalidOperationException("Cannot add children to the inumerating instance.");
+			}
+			throw;
+		} catch (Exception) {
+			throw;
 		}
 	}
 
@@ -170,6 +180,11 @@ public abstract class Instance {
 		}
 		return children;
 	}
+
+	/// <summary>
+	/// Returns whether this <see cref="Instance"/> is destroyed. Destroyed instances cannot be modified.
+	/// </summary>
+	public bool IsDestroyed() => this.isDestroyed;
 
 	/// <summary>
 	/// Sets the parent of the <see cref="Instance"/> bypassing all validations.
@@ -214,6 +229,8 @@ public abstract class Instance {
 	/// If not provided, the name of the called will be used
 	/// </param>
 	protected void setPropertyAndNotify<T>(ref T property, T value, [CallerMemberName] string? propertyName = null) {
+		verifyThread();
+		if (this.isDestroyed) throw new InvalidOperationException($"{this} is destroyed and cannot be modified.");
 		if (Object.Equals(property, value)) return;
 		property = value;
 		this.PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName!));
@@ -228,9 +245,32 @@ public abstract class Instance {
 		this.PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName!));
 	}
 
+	/// <summary>
+	/// Throws an exception if the method is not called from the main thread.
+	/// </summary>
+	/// <exception cref="InvalidThreadException"/>
+	protected static void verifyThread() {
+		if (!Engine.Instance.isMainThread(Environment.CurrentManagedThreadId)) {
+			throw new InvalidThreadException();
+		}
+	}
+
 	public override string ToString() => $"[{this.GetType().Name}] {this.Name}";
 
 	protected Instance() {
+		verifyThread();
+		this.name = this.GetType().Name;
+	}
+
+	/// <summary>
+	/// This constructor should only be used for creating the <see cref="EngineInstance"/>
+	/// as attempting to verify the thread will throw an exception.
+	/// </summary>
+	/// <param name="skipThreadVerification">If set to <c>false</c>, will perform identically to the parameterless constructor.</param>
+	internal Instance(bool skipThreadVerification) {
+		if (!skipThreadVerification) {
+			verifyThread();
+		}
 		this.name = this.GetType().Name;
 	}
 }

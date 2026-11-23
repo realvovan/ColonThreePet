@@ -1,4 +1,5 @@
 ﻿using ColonThreePet.Core.Events;
+using ColonThreePet.Core.Interfaces;
 using ColonThreePet.Core.RunServiceUtils;
 using System.Diagnostics;
 using System.Windows.Media;
@@ -10,39 +11,55 @@ namespace ColonThreePet.Core.Instances;
 /// </summary>
 public sealed class RunService : ServiceInstance {
 	private TimeSpan lastRenderTime;
-	private Thread? physicsThread;
 	private CancellationTokenSource? physicsCts;
+	private readonly RenderThreadContext renderThreadContext = new();
+	private readonly MainThreadContext mainThreadContext = new();
 
 	/// <summary>
 	/// Fires after every physics simulation step
 	/// </summary>
 	public SafeEvent<double> Heartbeat { get; } = new();
 	/// <summary>
-	/// Fires just before objects are rendered
+	/// Fires just before objects are rendered. Note: connected callbacks execute on the rendering thread.
 	/// </summary>
 	public SafeEvent<double> Render { get; } = new();
 
+	/// <inheritdoc cref="RunServiceUtils.RenderThreadContext"/>
+	public IThreadContext RenderThreadContext => this.renderThreadContext;
+	/// <inheritdoc cref="RunServiceUtils.MainThreadContext"/>
+	public IThreadContext MainThreadContext => this.mainThreadContext;
+
+	internal void deferToRender(object owner, string key, Action<RenderThreadContext> action) {
+		this.renderThreadContext.Defer(owner, key, () => action(this.renderThreadContext));
+	}
+
+	internal void invokeOnRender(Action<RenderThreadContext> action) {
+		this.renderThreadContext.Invoke(() => action(this.renderThreadContext));
+	}
+
 	internal void start() {
-		if (this.physicsThread is not null) return;
-		CompositionTarget.Rendering += onRender;
+		this.renderThreadContext.Invoke(() => CompositionTarget.Rendering += onRender);
 
 		this.physicsCts = new CancellationTokenSource();
-		this.physicsThread = new Thread(() => this.runPhysics(this.physicsCts.Token)) {
-			Name = "Physics",
-			IsBackground = true,
-			Priority = ThreadPriority.AboveNormal
-		};
-		this.physicsThread.Start();
+		this.runPhysics(this.physicsCts.Token);
 	}
 	internal void stop() {
-		if (this.physicsThread is null) return;
-		CompositionTarget.Rendering -= onRender;
+		void safeInvoke(Action action) {
+			if (
+				this.renderThreadContext.Application.Dispatcher.HasShutdownStarted
+				|| this.renderThreadContext.Application.Dispatcher.HasShutdownFinished
+			) return;
+			this.renderThreadContext.Invoke(action);
+		}
+
+		safeInvoke(() => CompositionTarget.Rendering -= onRender);
 
 		this.physicsCts!.Cancel();
-		this.physicsThread.Join();
 		this.physicsCts.Dispose();
-		this.physicsThread = null;
 		this.physicsCts = null;
+
+		safeInvoke(this.renderThreadContext.Application.Shutdown);
+		this.renderThreadContext.Join();
 
 		this.Heartbeat.UnsubscribeAll();
 		this.Render.UnsubscribeAll();
@@ -59,6 +76,8 @@ public sealed class RunService : ServiceInstance {
 		lastRenderTime = e.RenderingTime;
 
 		this.Render.Invoke(dt);
+
+		this.renderThreadContext.FlushRenderActionsQueue();
 	}
 
 	private void runPhysics(CancellationToken ct) {
@@ -68,6 +87,9 @@ public sealed class RunService : ServiceInstance {
 		double accumulator = 0d;
 
 		double loop() {
+			this.mainThreadContext.FlushRenderActionsQueue();
+			this.mainThreadContext.ProcessInvokationQueue();
+
 			const double STEP = 1d / 60d;
 			double now = sw.Elapsed.TotalSeconds;
 			accumulator += System.Math.Min(now - last, 0.25);

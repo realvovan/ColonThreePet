@@ -12,13 +12,13 @@ public sealed class RectangleRenderComponent : RenderComponent {
 	private ColorSource backgroundColor = Color3.FromRGB(0,0,0);
 	//
 
-	private readonly Rectangle rect = new();
+	private readonly Rectangle rect;
 
 	public ColorSource BackgroundColor {
 		get => this.backgroundColor;
 		set {
 			this.setPropertyAndNotify(ref this.backgroundColor, value);
-			Engine.Workspace.DeferToRender(this, nameof(this.BackgroundColor), () => this.rect.Fill = value.ToBrush());
+			RunService.RenderThreadContext.Defer(this, nameof(this.BackgroundColor), () => this.rect.Fill = value.ToBrush());
 		}
 	}
 
@@ -28,4 +28,8 @@ public sealed class RectangleRenderComponent : RenderComponent {
 	}
 
 	public override FrameworkElement GetDrawable() => this.rect;
+
+	public RectangleRenderComponent() : base() {
+		this.rect = RunService.RenderThreadContext.Invoke(() => new Rectangle());
+	}
 }

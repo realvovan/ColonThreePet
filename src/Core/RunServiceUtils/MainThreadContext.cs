@@ -1,0 +1,85 @@
+﻿using System.Collections.Concurrent;
+using ColonThreePet.Core.Interfaces;
+using ColonThreePet.Core.Instances;
+
+namespace ColonThreePet.Core.RunServiceUtils;
+
+/// <summary>
+/// Represents the main <see cref="Thread"/> of the application.
+/// This thread owns all the <see cref="Instance"/>s inside the parent-child model
+/// and runs the physics loop.
+/// Any changes to the Instances must be invoked on this thread.
+/// </summary>
+sealed class MainThreadContext : IThreadContext {
+	private readonly Dictionary<(object, string), Action> onPhysicsActionsQueue = new();
+	private readonly ConcurrentQueue<Action> invokationQueue = new();
+
+	public void Defer(object owner, string key, Action action) {
+		lock (this.onPhysicsActionsQueue) {
+			this.onPhysicsActionsQueue[(owner, key)] = action;
+		}
+	}
+
+	public void Defer(string key, Action action) {
+		lock (this.onPhysicsActionsQueue) {
+			this.onPhysicsActionsQueue[(this, key)] = action;
+		}
+	}
+
+	public void Invoke(Action action) {
+		if (isMainThread()) {
+			action();
+			return;
+		}
+		var tcs = new TaskCompletionSource();
+		this.invokationQueue.Enqueue(() => {
+			try {
+				action();
+				tcs.SetResult();
+			} catch (Exception ex) {
+				tcs.SetException(ex);
+			}
+		});
+		tcs.Task.GetAwaiter().GetResult();
+	}
+
+	public T Invoke<T>(Func<T> action) {
+		if (isMainThread()) return action();
+		var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+		this.invokationQueue.Enqueue(() => {
+			try {
+				tcs.SetResult(action());
+			} catch (Exception ex) {
+				tcs.SetException(ex);
+			}
+		});
+		return tcs.Task.GetAwaiter().GetResult();
+	}
+
+	public void InvokeAsync(Action action) {
+		this.invokationQueue.Enqueue(action);
+	}
+
+	/// <summary>
+	/// Invokes all the <see cref="Action"/>s inside the defer queue made by any of the <c>Defer()</c> methods and clears the queue
+	/// </summary>
+	public void FlushRenderActionsQueue() {
+		lock (this.onPhysicsActionsQueue) {
+			foreach (var i in this.onPhysicsActionsQueue) {
+				i.Value.Invoke();
+			}
+			this.onPhysicsActionsQueue.Clear();
+		}
+	}
+
+	/// <summary>
+	/// Invokes all the <see cref="Action"/>s in the invokation list made by any of the <c>Invoke()</c> methods and clears the list.
+	/// </summary>
+	public void ProcessInvokationQueue() {
+		while (this.invokationQueue.TryDequeue(out var action)) {
+			action();
+		}
+	}
+
+	private static bool isMainThread() => Engine.Instance.isMainThread(Environment.CurrentManagedThreadId);
+}

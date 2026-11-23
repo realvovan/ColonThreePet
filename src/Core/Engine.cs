@@ -10,6 +10,7 @@ namespace ColonThreePet.Core;
 public sealed class EngineInstance : Instance {
 	private bool isRunning = false;
 	private Dictionary<Type,ServiceInstance> services = new();
+	private readonly int mainThreadId = Environment.CurrentManagedThreadId;
 
 	protected override bool isParentLocked => true;
 
@@ -21,12 +22,10 @@ public sealed class EngineInstance : Instance {
 		if (this.isRunning) return;
 		this.isRunning = true;
 
-		this.GetService<Workspace>().ApplicationExit += (sender, args) => {
-			this.Stop();
-		};
+		this.GetService<Workspace>().WindowClose += this.Stop;
 
-		this.GetService<RunService>().start();
 		this.GetService<Workspace>().start(disableWpf);
+		this.GetService<RunService>().start();
 	}
 
 	/// <summary>
@@ -52,16 +51,16 @@ public sealed class EngineInstance : Instance {
 		return (T)service;
 	}
 
-	private void registerServices() {
+	internal void registerServices() {
 		void addService(ServiceInstance service) {
 			service.forceSetParent(this);
 			this.services.Add(service.GetType(), service);
 		}
-		addService(new Workspace());
 		addService(new RunService());
+		addService(new Workspace());
 	}
 
-	internal EngineInstance() {
-		this.registerServices();
-	}
+	internal bool isMainThread(int currentThreadId) => this.mainThreadId == currentThreadId;
+
+	internal EngineInstance() : base(skipThreadVerification: true) { }
 }

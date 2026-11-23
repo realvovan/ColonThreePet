@@ -1,0 +1,81 @@
+﻿using ColonThreePet.Core.Interfaces;
+using System.Windows;
+
+namespace ColonThreePet.Core.RunServiceUtils;
+
+/// <summary>
+/// Represents the <see cref="Thread"/> that the UI is running and is being rendered on.
+/// Any actions made to the UI must be invoked on this thread.
+/// </summary>
+sealed class RenderThreadContext : IThreadContext {
+	private Thread staThread;
+
+	// All the fields are owned by the STA thread
+
+	private Application application = null!;
+	private MainScene scene = null!;
+	private Dictionary<(object, string), Action> onRenderActionsQueue = null!;
+
+	public Application Application => this.application;
+
+	public MainScene Scene => this.scene;
+
+	public void Defer(object owner, string key, Action action) {
+		lock (this.onRenderActionsQueue) {
+			this.onRenderActionsQueue[(owner, key)] = action;
+		}
+	}
+
+	public void Defer(string key, Action action) {
+		lock (this.onRenderActionsQueue) {
+			this.onRenderActionsQueue[(this, key)] = action;
+		}
+	}
+
+	public void Invoke(Action action) {
+		this.application.Dispatcher.Invoke(action);
+	}
+
+	public T Invoke<T>(Func<T> action) {
+		return this.application.Dispatcher.Invoke(action);
+	}
+
+	public async void InvokeAsync(Action action) {
+		await this.application.Dispatcher.InvokeAsync(action);
+	}
+
+	/// <inheritdoc cref="Thread.Join"/>
+	public void Join() {
+		this.staThread.Join();
+	}
+
+	/// <summary>
+	/// Invokes all the <see cref="Action"/>s inside the defer queue made by any of the <c>Defer()</c> methods and clears the queue
+	/// </summary>
+	public void FlushRenderActionsQueue() {
+		lock (this.onRenderActionsQueue) {
+			foreach (var i in this.onRenderActionsQueue) {
+				i.Value.Invoke();
+			}
+			this.onRenderActionsQueue.Clear();
+		}
+	}
+
+	public RenderThreadContext() {
+		this.staThread = new Thread(() => {
+			this.onRenderActionsQueue = new();
+			this.scene = new MainScene();
+			this.application = new Application();
+			this.application.Run();
+		});
+		this.staThread.SetApartmentState(ApartmentState.STA);
+		this.staThread.Start();
+		while (
+			this.application is null
+			|| this.scene is null
+			|| this.onRenderActionsQueue is null
+		) {
+			Thread.Sleep(25);
+		}
+	}
+}

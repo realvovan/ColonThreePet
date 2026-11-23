@@ -14,6 +14,8 @@ public abstract class RenderComponent : Instance {
 	private bool isActive = false;
 	//
 
+	protected static readonly RunService RunService = Engine.GetService<RunService>();
+
 	/// <summary>Toggles whether or not the component is enabled.</summary>
 	public bool IsEnabled {
 		get => this.isEnabled;
@@ -53,14 +55,14 @@ public abstract class RenderComponent : Instance {
 	protected virtual void parentPropertyChangeSignal(object? sender,PropertyChangedEventArgs args) {
 		switch (args.PropertyName) {
 			case "Position":
-				Engine.Workspace.DeferToRender(this, args.PropertyName, () => {
+				RunService.RenderThreadContext.Defer(this, args.PropertyName, () => {
 					var position = ((WorldInstance)sender!).Position;
 					Canvas.SetLeft(this.GetDrawable(),position.X);
 					Canvas.SetTop(this.GetDrawable(),position.Y);
 				});
 				break;
 			case "Size":
-				Engine.Workspace.DeferToRender(this, args.PropertyName, () => {
+				RunService.RenderThreadContext.Defer(this, args.PropertyName, () => {
 					var size = ((WorldInstance)sender!).Size;
 					this.GetDrawable().Width = size.X;
 					this.GetDrawable().Height = size.Y;
@@ -77,7 +79,7 @@ public abstract class RenderComponent : Instance {
 	}
 
 	protected override void onParentChange(Instance? oldParent) {
-		Engine.Workspace.DeferToRender(this, nameof(this.Parent), this.updateDrawable);
+		RunService.RenderThreadContext.Defer(this, nameof(this.Parent), this.updateDrawable);
 		if (oldParent is WorldInstance) oldParent.PropertyChanged -= parentPropertyChangeSignal;
 		if (this.Parent is WorldInstance) this.Parent.PropertyChanged += parentPropertyChangeSignal;
 	}

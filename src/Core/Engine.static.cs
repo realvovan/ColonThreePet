@@ -7,12 +7,18 @@ namespace ColonThreePet.Core;
 /// </summary>
 public static class Engine {
 	/// <inheritdoc cref="EngineInstance"/>
-	public readonly static EngineInstance Instance = new();
+	public readonly static EngineInstance Instance;
 	/// <inheritdoc cref="Instances.Workspace"/>
-	public readonly static Workspace Workspace = GetService<Workspace>();
+	public readonly static Workspace Workspace;
 
 	/// <inheritdoc cref="EngineInstance.GetService{T}"/>
 	public static T GetService<T>() where T : ServiceInstance {
 		return Instance.GetService<T>();
+	}
+
+	static Engine() {
+		Instance = new EngineInstance();
+		Instance.registerServices();
+		Workspace = GetService<Workspace>();
 	}
 }
