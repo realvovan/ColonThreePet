@@ -1,4 +1,6 @@
-﻿namespace ColonThreePet.Core.Events;
+﻿using ColonThreePet.Core.Interfaces;
+
+namespace ColonThreePet.Core.Events;
 
 /// <summary>
 /// An object that runs connected callbacks upon a specific occurance.
@@ -70,11 +72,11 @@ public abstract class SafeEventBase<TDelegate> where TDelegate : Delegate {
 
 }
 
-public sealed class SafeEvent : SafeEventBase<Action> {
+public sealed class SafeEvent : SafeEventBase<Action>, ISafeEvent<Action> {
 	public void Invoke() => invoke(0, static (h, _) => h());
 }
 
-public sealed class SafeEvent<T> : SafeEventBase<Action<T>> {
+public sealed class SafeEvent<T> : SafeEventBase<Action<T>>, ISafeEvent<Action<T>> {
 	public void Invoke(T a) => invoke(a, static (h, s) => h(s));
 }
 

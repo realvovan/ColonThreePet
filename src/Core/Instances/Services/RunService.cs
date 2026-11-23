@@ -10,6 +10,11 @@ namespace ColonThreePet.Core.Instances;
 /// Service responsible for runtime activies
 /// </summary>
 public sealed class RunService : ServiceInstance {
+	// event fields
+	private readonly SafeEvent<double> heartbeat = new();
+	private readonly SafeEvent<double> render = new();
+	//
+
 	private TimeSpan lastRenderTime;
 	private CancellationTokenSource? physicsCts;
 	private readonly RenderThreadContext renderThreadContext = new();
@@ -18,11 +23,11 @@ public sealed class RunService : ServiceInstance {
 	/// <summary>
 	/// Fires after every physics simulation step
 	/// </summary>
-	public SafeEvent<double> Heartbeat { get; } = new();
+	public ISafeEvent<Action<double>> Heartbeat => this.heartbeat;
 	/// <summary>
 	/// Fires just before objects are rendered. Note: connected callbacks execute on the rendering thread.
 	/// </summary>
-	public SafeEvent<double> Render { get; } = new();
+	public ISafeEvent<Action<double>> Render => this.render;
 
 	/// <inheritdoc cref="RunServiceUtils.RenderThreadContext"/>
 	public IThreadContext RenderThreadContext => this.renderThreadContext;
@@ -61,8 +66,8 @@ public sealed class RunService : ServiceInstance {
 		safeInvoke(this.renderThreadContext.Application.Shutdown);
 		this.renderThreadContext.Join();
 
-		this.Heartbeat.UnsubscribeAll();
-		this.Render.UnsubscribeAll();
+		this.heartbeat.UnsubscribeAll();
+		this.render.UnsubscribeAll();
 	}
 
 	private void onRender(object? sender, EventArgs args) {
@@ -75,7 +80,7 @@ public sealed class RunService : ServiceInstance {
 		double dt = (e.RenderingTime - lastRenderTime).TotalSeconds;
 		lastRenderTime = e.RenderingTime;
 
-		this.Render.Invoke(dt);
+		this.render.Invoke(dt);
 
 		this.renderThreadContext.FlushRenderActionsQueue();
 	}
@@ -96,7 +101,7 @@ public sealed class RunService : ServiceInstance {
 			last = now;
 
 			while (accumulator >= STEP) {
-				this.Heartbeat.Invoke(STEP);
+				this.heartbeat.Invoke(STEP);
 				accumulator -= STEP;
 			}
 			
