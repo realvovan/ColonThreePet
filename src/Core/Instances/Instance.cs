@@ -16,7 +16,7 @@ public abstract class Instance {
 
 	private bool isDestroyed = false;
 	/// key: Instance.Name, value: bucket of instances
-	private Dictionary<string,LinkedList<Instance>> children = new();
+	private Dictionary<string,List<Instance>> children = new();
 
 	/// <summary>
 	/// Fires whenever any property gets assigned a new value.
@@ -47,8 +47,8 @@ public abstract class Instance {
 
 	public Instance this[string name] {
 		get {
-			if (this.children.TryGetValue(name, out var bucket)) {
-				return bucket.First!.Value;
+			if (this.children.TryGetValue(name, out var bucket) && bucket.Count != 0) {
+				return bucket[0];
 			}
 			throw new KeyNotFoundException($"No child instance with name '{name}' found.");
 		}
@@ -110,8 +110,8 @@ public abstract class Instance {
 	/// </summary>
 	/// <param name="name"><see cref="Instance.Name"/> to be searched for</param>
 	public Instance? FindFirstChild(string name) {
-		if (this.children.TryGetValue(name, out var bucket)) {
-			return bucket.First?.Value;
+		if (this.children.TryGetValue(name, out var bucket) && bucket.Count != 0) {
+			return bucket[0];
 		}
 		return null;
 	}
@@ -129,15 +129,15 @@ public abstract class Instance {
 	}
 
 	/// <summary>
-	/// Loops over all the children of the <see cref="Instance"/> and executes a provided <see cref="Action"/>
+	/// Loops over all the children of the <see cref="Instance"/> and executes a provided <see cref="Action"/>.
+	/// Note: this method will throw an exception if you try adding or removing children from this <see cref="Instance"/>.
 	/// </summary>
+	/// <exception cref="InvalidOperationException"></exception>
 	public void ForEachChild(Action<Instance> action) {
 		try {
 			foreach (var bucket in this.children.Values) {
-				var child = bucket.First;
-				while (child is not null) {
-					action(child.Value);
-					child = child.Next;
+				foreach (var child in bucket) {
+					action(child);
 				}
 			}
 		} catch (InvalidOperationException e) {
@@ -154,12 +154,11 @@ public abstract class Instance {
 	/// Returns a list containing all of the instance's children
 	/// </summary>
 	public IList<Instance> GetChildren() {
+		verifyThread();
 		var children = new List<Instance>();
 		foreach (var bucket in this.children.Values) {
-			var child = bucket.First;
-			while (child is not null) {
-				children.Add(child.Value);
-				child = child.Next;
+			foreach (var child in bucket) {
+				children.Add(child);
 			}
 		}
 		return children;
@@ -170,12 +169,11 @@ public abstract class Instance {
 	/// </summary>
 	/// <typeparam name="T">Type of children to return</typeparam>
 	public IList<T> GetChildrenOfType<T>() where T : Instance {
+		verifyThread();
 		var children = new List<T>();
 		foreach (var bucket in this.children.Values) {
-			var child = bucket.First;
-			while (child is not null) {
-				if (child.Value is T t) children.Add(t);
-				child = child.Next;
+			foreach (var child in bucket) {
+				if (child is T) children.Add((T)child);
 			}
 		}
 		return children;
@@ -203,10 +201,10 @@ public abstract class Instance {
 
 		if (parent is not null) {
 			if (parent.children.TryGetValue(this.Name,out bucket)) {
-				bucket.AddLast(this);
+				bucket.Add(this);
 			} else {
-				bucket = new LinkedList<Instance>();
-				bucket.AddLast(this);
+				bucket = new List<Instance>();
+				bucket.Add(this);
 				parent.children.Add(this.Name,bucket);
 			}
 		}
