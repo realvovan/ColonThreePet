@@ -31,4 +31,9 @@ public interface IThreadContext {
 	/// Executes the specifed <see cref="Action"/> asynchronously on the <see cref="Thread"/>, represented by this context object.
 	/// </summary>
 	void InvokeAsync(Action action);
+	/// <summary>
+	/// Executes the specified <see cref="Func{TResult}"/> asynchronously on the <see cref="Thread"/>, represented by this context object
+	/// and returns a <see cref="Task{TResult}"/> which can be awaited.
+	/// </summary>
+	Task<T> InvokeAsync<T>(Func<T> action);
 }

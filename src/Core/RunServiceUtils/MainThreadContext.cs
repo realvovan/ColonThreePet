@@ -60,6 +60,26 @@ sealed class MainThreadContext : IThreadContext {
 		this.invokationQueue.Enqueue(action);
 	}
 
+	public Task<T> InvokeAsync<T>(Func<T> action) {
+		if (isMainThread()) {
+			try {
+				return Task.FromResult(action());
+			} catch (Exception e) {
+				return Task.FromException<T>(e);
+			}
+		}
+		
+		var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+		this.invokationQueue.Enqueue(() => {
+			try {
+				tcs.SetResult(action());
+			} catch (Exception e) {
+				tcs.SetException(e);
+			}
+		});
+		return tcs.Task;
+	}
+
 	/// <summary>
 	/// Invokes all the <see cref="Action"/>s inside the defer queue made by any of the <c>Defer()</c> methods and clears the queue
 	/// </summary>
