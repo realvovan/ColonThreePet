@@ -1,6 +1,7 @@
 ﻿using ColonThreePet.Core.Events;
 using ColonThreePet.Core.Interfaces;
 using ColonThreePet.Core.RunServiceUtils;
+using ColonThreePet.Logging;
 using System.Diagnostics;
 using System.Windows.Media;
 
@@ -43,12 +44,20 @@ public sealed class RunService : ServiceInstance {
 	}
 
 	internal void start() {
+		if (this.physicsCts is not null) {
+			Logger.Warning("RunService.start() failed because the service is already started.");
+			return;
+		}
 		this.renderThreadContext.Invoke(() => CompositionTarget.Rendering += onRender);
 
 		this.physicsCts = new CancellationTokenSource();
 		this.runPhysics(this.physicsCts.Token);
 	}
 	internal void stop() {
+		if (this.physicsCts is null) {
+			Logger.Warning("RunService.stop() failed because the service is already stopped.");
+			return;
+		}
 		void safeInvoke(Action action) {
 			if (
 				this.renderThreadContext.Application.Dispatcher.HasShutdownStarted
@@ -114,7 +123,7 @@ public sealed class RunService : ServiceInstance {
 				timer.Wait(waitingTime);
 			}
 		} else {
-			Console.WriteLine("Could not create a High resolution timer. Falling back to Thread.Sleep");
+			Logger.Warning("Could not create a High resolution timer. Falling back to Thread.Sleep");
 			while (!ct.IsCancellationRequested) {
 				double waitingTime = loop();
 				if (waitingTime != -1d) Thread.Sleep((int)(waitingTime * 1000));

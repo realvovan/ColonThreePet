@@ -1,5 +1,6 @@
 using ColonThreePet.Core.Exceptions;
 using ColonThreePet.Core.Instances;
+using ColonThreePet.Logging;
 
 namespace ColonThreePet.Core;
 
@@ -36,7 +37,7 @@ public sealed class EngineInstance : Instance {
 		this.isRunning = false;
 		this.GetService<RunService>().stop();
 		this.GetService<Workspace>().stop();
-		Console.WriteLine("Stopped services");
+		Logger.Info("Services stopped.");
 	}
 
 	/// <summary>
@@ -63,7 +64,7 @@ public sealed class EngineInstance : Instance {
 	internal bool isMainThread(int currentThreadId) => this.mainThreadId == currentThreadId;
 
 	public override void Destroy() {
-		throw new InvalidOperationException($"{this} cannot be destroyed because it is the root.");
+		Logger.Warning($"{this} cannot be destroyed because it is the root.");
 	}
 
 	internal EngineInstance() : base(skipThreadVerification: true) { }

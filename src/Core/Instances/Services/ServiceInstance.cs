@@ -1,4 +1,5 @@
 ﻿using ColonThreePet.Core.Interfaces;
+using ColonThreePet.Logging;
 
 namespace ColonThreePet.Core.Instances;
 
@@ -9,7 +10,7 @@ public abstract class ServiceInstance : Instance, IValidatesParent {
 	protected override bool isParentLocked => true;
 
 	public sealed override void Destroy() {
-		throw new InvalidOperationException($"{this} cannot be destroyed because it is a service instance.");
+		Logger.Warning($"{this} cannot be destroyed because it is a service instance.");
 	}
 
 	public bool isValidParent(Instance parent) {

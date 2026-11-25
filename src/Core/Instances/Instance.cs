@@ -2,6 +2,7 @@
 using ColonThreePet.Core.Events;
 using System.Runtime.CompilerServices;
 using ColonThreePet.Core.Exceptions;
+using ColonThreePet.Logging;
 
 namespace ColonThreePet.Core.Instances;
 
@@ -61,15 +62,19 @@ public abstract class Instance {
 		get => this.parent!;
 		set {
 			if (this.isDestroyed) {
-				throw new InvalidOperationException($"{this} is destroyed and cannot be parented.");
+				Logger.Warning($"{this} is destroyed and cannot be parented.");
+				return;
 			}
 			if (this.isParentLocked) {
-				throw new InvalidOperationException($"Cannot change parent of {this} because it is locked");
+				Logger.Warning($"Cannot change parent of {this} because it is locked. Current parent is {this.parent}");
+				return;
 			}
 			if (parent is EngineInstance) {
-				throw new InvalidOperationException("Parent cannot be the engine instance");
+				Logger.Warning($"Parent cannot be the engine instance. Current parent is {this.parent}");
+				return;
 			}
 			if (value is not null && this is IValidatesParent validator && !validator.isValidParent(value)) {
+				// this still throws
 				throw new InvalidOperationException($"{this.GetType().Name} cannot be parents to {value.GetType().Name}");
 			}
 			this.forceSetParent(value);
@@ -95,14 +100,22 @@ public abstract class Instance {
 	/// disconnects all events, and calls <c>Destroy()</c> on all children.
 	/// </summary>
 	public virtual void Destroy() {
-		if (this.isDestroyed) return;
+		if (this.isDestroyed) {
+			Logger.Warning($"Attempt to call Destroy() on an already destroyed instance {this}");
+			return;
+		}
+		this.forceSetParent(null!); // call this first which calls verifyThread() so that it throws before any changes could be made
 		this.isDestroyed = true;
-		this.forceSetParent(null!);
-		this.ForEachChild(c => c.Destroy());
-		this.children.Clear();
+
+		foreach (var child in this.GetChildren()) {
+			child.Destroy();
+		}
+
 		this.PropertyChanged = null;
 		this.DescendantsChanged = null!;
 		this.AncestryChanged = null!;
+
+		this.children.Clear();
 	}
 
 	/// <summary>
@@ -142,7 +155,7 @@ public abstract class Instance {
 			}
 		} catch (InvalidOperationException e) {
 			if (e.Message == "Collection was modified; enumeration operation may not execute.") {
-				throw new InvalidOperationException("Cannot add children to the inumerating instance.");
+				throw new InvalidOperationException("Cannot add or remove children from an inumerating instance.");
 			}
 			throw;
 		} catch (Exception) {
@@ -189,6 +202,8 @@ public abstract class Instance {
 	/// It is preferable to directly set <see cref="Instance.Parent"/> over this method
 	/// </summary>
 	internal void forceSetParent(Instance? parent) {
+		verifyThread();
+
 		// If the parent is the same, do nothing
 		if (this.parent == parent) return;
 
@@ -203,8 +218,7 @@ public abstract class Instance {
 			if (parent.children.TryGetValue(this.Name,out bucket)) {
 				bucket.Add(this);
 			} else {
-				bucket = new List<Instance>();
-				bucket.Add(this);
+				bucket = [this];
 				parent.children.Add(this.Name,bucket);
 			}
 		}

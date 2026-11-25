@@ -1,4 +1,5 @@
 ﻿using ColonThreePet.Core.Instances;
+using ColonThreePet.Logging;
 
 namespace ColonThreePet.Core;
 
@@ -17,6 +18,7 @@ public static class Engine {
 	}
 
 	static Engine() {
+		Logger.init();
 		Instance = new EngineInstance();
 		Instance.registerServices();
 		Workspace = GetService<Workspace>();

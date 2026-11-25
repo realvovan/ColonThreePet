@@ -1,4 +1,6 @@
-﻿using ColonThreePet.Core.Interfaces;
+﻿using ColonThreePet.Core.Exceptions;
+using ColonThreePet.Core.Interfaces;
+using ColonThreePet.Logging;
 
 namespace ColonThreePet.Core.Events;
 
@@ -61,9 +63,10 @@ public abstract class SafeEventBase<TDelegate> where TDelegate : Delegate {
 		foreach (var i in this.snapshot) {
 			try {
 				call(i.Handler, state);
-			} catch {
-				// Add handling idk
-				throw; // just rethrow for now
+			} catch (InvalidThreadException) {
+				throw; // invalid thread is fatal
+			} catch (Exception e) {
+				Logger.Error("Exception caught inside a SafeEvent", e);
 			}
 			if (i.Once) this.Unsubscribe(i.Handler);
 		}

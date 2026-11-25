@@ -1,4 +1,5 @@
 ﻿using ColonThreePet.Core.Events;
+using ColonThreePet.Logging;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -47,7 +48,10 @@ public sealed class Workspace : ServiceInstance {
 	internal IReadOnlyList<PhysicsComponent> PhysicsComponentsIndex => this.physicsComponentsIndex;
 
 	internal void start(bool disableWpf) {
-		if (this.isStarted) throw new InvalidOperationException("Main scene has already been launched.");
+		if (this.isStarted) {
+			Logger.Warning("Workspace.start() failed because the service is already started.");
+			return;
+		}
 		this.isStarted = true;
 		Engine.GetService<RunService>().Heartbeat.Subscribe(dt => PhysicsComponent.stepWorld(dt));
 
