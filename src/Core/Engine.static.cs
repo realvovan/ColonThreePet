@@ -19,6 +19,7 @@ public static class Engine {
 
 	static Engine() {
 		Logger.init();
+		CrashHandler.Install();
 		Instance = new EngineInstance();
 		Instance.registerServices();
 		Workspace = GetService<Workspace>();
