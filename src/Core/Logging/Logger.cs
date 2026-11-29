@@ -7,7 +7,7 @@ namespace ColonThreePet.Logging;
 
 public enum LogLevel { Debug, Info, Warning, Error }
 
-public static class Logger {
+public static partial class Logger {
 	private readonly record struct Entry(
 		DateTime UtcTime,
 		LogLevel Level,
