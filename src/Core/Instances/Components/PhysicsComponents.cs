@@ -1,4 +1,5 @@
 ﻿using ColonThreePet.Core.Math;
+using ColonThreePet.Logging;
 using static System.Math;
 
 namespace ColonThreePet.Core.Instances;
@@ -7,27 +8,12 @@ namespace ColonThreePet.Core.Instances;
 /// When parented to <see cref="WorldInstance"/>, allows its parent to be affected by gravity, experience collisions,
 /// and other physical properties
 /// </summary>
-public sealed class PhysicsComponent : Instance {
+public sealed class PhysicsComponent : WorldInstanceComponentBase {
 	// property fields
-	private bool isEnabled = true, isActive = false, canCollide = true, isAnchored = false, affectedByGravity = true;
+	private bool canCollide = true, isAnchored = false, affectedByGravity = true;
 	private double bounciness = 0d, friction = 0.5, standingOverlap;
 	private PhysicsComponent? standingOnFrontBuffer, standingOnBackBuffer;
 	private double vx, vy;
-
-	/// <summary>Toggles whether or not the component is enabled.</summary>
-	public bool IsEnabled {
-		get => this.isEnabled;
-		set {
-			this.setPropertyAndNotify(ref this.isEnabled, value);
-			this.updateIsActive();
-		}
-	}
-
-	/// <summary>Indicated if the component is active in the world</summary>
-	public bool IsActive {
-		get => this.isActive;
-		private set => this.setPropertyAndNotify(ref this.isActive, value);
-	}
 
 	/// <summary>Determines whether this <see cref="PhysicsComponent"/> may collide with other <see cref="PhysicsComponent"/></summary>
 	public bool CanCollide {
@@ -85,19 +71,20 @@ public sealed class PhysicsComponent : Instance {
 		}
 	}
 
-	private void updateIsActive() {
-		// checks that it's enabled, the parent is a WorldInstance, and that it's in the Workspace
-		bool toSet = this.isEnabled && this.Parent is WorldInstance && this.IsAncestorOf(Engine.Workspace);
-		if (!toSet) {
-			this.IsActive = false;
-			return;
-		}
-
-		// checks that it's the only PhysicsComponent inside it's parent
-		this.IsActive = this.Parent.GetChildrenOfType<PhysicsComponent>().Count == 1;
+	/// <summary>
+	/// Updates the <see cref="WorldInstanceComponentBase.IsActive"/> property
+	/// and sets it to <c>true</c> if this component is enabled, parented to a <see cref="WorldInstance"/>,
+	/// is an ancestor to the <see cref="Workspace"/> and is the only <see cref="PhysicsComponent"/> among its siblings.
+	/// </summary>
+	protected override void updateIsActive() {
+		this.IsActive =
+			this.isEnabled
+			&& this.Parent is WorldInstance
+			&& this.IsAncestorOf(Engine.Workspace)
+			&& this.Parent.GetChildrenOfType<PhysicsComponent>().Count == 1;
 	}
 
-	internal void step(double h) {
+	private void step(double h) {
 		var parent = (WorldInstance)this.Parent;
 
 		double oldVx = this.vx, oldVy = this.vy;
@@ -107,19 +94,21 @@ public sealed class PhysicsComponent : Instance {
 		this.vy *= damp;
 
 		var position = new Vector2d(parent.Position.X + this.vx * h, parent.Position.Y);
-		if (this.canCollide) this.resolve(ref position, horizontal: true);
+		if (this.canCollide) this.resolve(ref position, horizontal: true, h);
 
 		position = new Vector2d(position.X, position.Y + this.vy * h);
-		if (this.canCollide) this.resolve(ref position, horizontal: false);
+		if (this.canCollide) this.resolve(ref position, horizontal: false, h);
 
+		//Logger.Debug($"{parent.Position} and {position} = {parent.Position == position}");
 		parent.Position = position;
+
 		if (this.vx != oldVx || this.vy != oldVy)
 			this.notifyPropertyChange(nameof(this.Velocity));
 
 		this.StandingOn = this.standingOnBackBuffer;
 	}
 
-	private void resolve(ref Vector2d position, bool horizontal) {
+	private void resolve(ref Vector2d position, bool horizontal, double h) {
 		var a = (WorldInstance)this.Parent;
 		foreach (var other in Engine.Workspace.PhysicsComponentsIndex) {
 			if (other == this || !other.isActive || !other.canCollide) continue;
@@ -135,16 +124,16 @@ public sealed class PhysicsComponent : Instance {
 				// normal points from the other object towards us
 				double n = (ax + aw / 2) < (bx + bw / 2) ? -1 : 1;
 				position = new Vector2d(ax + n * overlapX, ay);
-				this.respond(other, n, horizontal, supportWidth: overlapY);
+				this.respond(other, n, horizontal, supportWidth: overlapY, h);
 			} else {
 				double n = (ay + ah / 2) < (by + bh / 2) ? -1 : 1; // -1 = we are above
 				position = new Vector2d(ax, ay + n * overlapY);
-				this.respond(other, n, horizontal, supportWidth: overlapX);
+				this.respond(other, n, horizontal, supportWidth: overlapX, h);
 			}
 		}
 	}
 
-	private void respond(PhysicsComponent other, double n, bool horizontal, double supportWidth) {
+	private void respond(PhysicsComponent other, double n, bool horizontal, double supportWidth, double h) {
 		// Velocity components along (vn) and across (vt) the collision normal.
 		double vn = horizontal ? this.vx : this.vy;
 		double vt = horizontal ? this.vy : this.vx;
@@ -163,8 +152,9 @@ public sealed class PhysicsComponent : Instance {
 		double invB = other.isAnchored ? 0.0 : 1.0;
 
 		// Bounce
-		double e = Max(Bounciness, other.Bounciness);
-		if (-rel < Engine.Workspace.BounceThreshold) e = 0;
+		double e = Max(this.Bounciness, other.Bounciness);
+		double gravityPerStep = horizontal ? 0 : Abs(Engine.Workspace.Gravity) * h;
+		if (-rel < Engine.Workspace.BounceThreshold + gravityPerStep) e = 0;
 
 		double j = -(1 + e) * rel / (invA + invB); // normal impulse magnitude
 		vn += j * invA * n;
@@ -199,29 +189,21 @@ public sealed class PhysicsComponent : Instance {
 		}
 	}
 
-	protected override void onParentChange(Instance? oldParent) {
-		// notify the old parent to update its PhysicsComponent
-		if (oldParent is WorldInstance) {
-			var siblings = oldParent.GetChildrenOfType<PhysicsComponent>();
-			if (siblings.Count == 1) {
-				siblings[0].updateIsActive();
-			}
-		}
-
-		// check how many PhysicsComponents there are and disable if more than one
-		if (this.Parent is WorldInstance) {
-			var siblings = this.Parent.GetChildrenOfType<PhysicsComponent>();
-			if (siblings.Count > 1) {
-				foreach (var sibling in siblings) {
-					// just set it to false because there's more than one PhysicsComponent
-					sibling.IsActive = false;
-				}
+	protected override void onAttached() {
+		var siblings = this.Parent.GetChildrenOfType<PhysicsComponent>();
+		if (siblings.Count > 1) {
+			foreach (var sibling in siblings) {
+				// just set it to false because there's more than one PhysicsComponent
+				sibling.IsActive = false;
 			}
 		}
 	}
 
-	public PhysicsComponent() {
-		this.AncestryChanged += (sender, args) => this.updateIsActive();
+	protected override void onDetached(WorldInstance oldParent) {
+		var siblings = oldParent.GetChildrenOfType<PhysicsComponent>();
+		if (siblings.Count == 1) {
+			siblings[0].updateIsActive();
+		}
 	}
 
 	internal static void stepWorld(double dt, double maxSubstep = 1d / 120d) {
@@ -237,8 +219,6 @@ public sealed class PhysicsComponent : Instance {
 		double h = dt / steps;
 
 		for (int s = 0; s < steps; s++) {
-			// could probably error if you insert mid read
-			// will fix later
 			foreach (var pc in list) {
 				if (pc.isActive && !pc.isAnchored)
 					pc.step(h);

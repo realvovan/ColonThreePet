@@ -56,4 +56,65 @@ public class PhysicsComponentTests(EngineFixture engineFixture) : EngineTestBase
 		Assert.Equal(enabled, pc.IsEnabled);
 		Assert.False(pc.IsActive);
 	});
+
+	[Fact]
+	public void AddingMorePhysicsComps_DisablesAll() => invoke(() => {
+		var part = new WorldInstance {
+			Parent = Engine.Workspace
+		};
+		var pc1 = new PhysicsComponent {
+			Parent = part
+		};
+		bool initial = pc1.IsActive;
+
+		var pc2 = new PhysicsComponent {
+			Parent = part
+		};
+
+		Assert.True(initial);
+		Assert.False(pc1.IsActive);
+		Assert.False(pc2.IsActive);
+	});
+
+	[Fact]
+	public void RemovingPhysicsComp_WhenMoreThanOneLeft_ShouldKeepThemDisabled() => invoke(() => {
+		var part = new WorldInstance {
+			Parent = Engine.Workspace
+		};
+		var pc1 = new PhysicsComponent {
+			Parent = part
+		};
+		var pc2 = new PhysicsComponent {
+			Parent = part
+		};
+		var pc3 = new PhysicsComponent {
+			Parent = part
+		};
+		bool[] initial = [pc1.IsActive, pc2.IsActive, pc3.IsActive];
+
+		pc3.Destroy();
+
+		Assert.True(initial.All(v => v == false));
+		Assert.False(pc1.IsActive);
+		Assert.False(pc2.IsActive);
+	});
+
+	[Fact]
+	public void RemovingPhysicsComp_WhenOneLeft_ShouldEnableIt() => invoke(() => {
+		var part = new WorldInstance {
+			Parent = Engine.Workspace
+		};
+		var pc1 = new PhysicsComponent {
+			Parent = part
+		};
+		var pc2 = new PhysicsComponent {
+			Parent = part
+		};
+		bool[] initial = [pc1.IsActive, pc2.IsActive];
+
+		pc2.Destroy();
+
+		Assert.True(initial.All(v => v == false));
+		Assert.True(pc1.IsActive);
+	});
 }

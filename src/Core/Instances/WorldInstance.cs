@@ -1,4 +1,5 @@
 ﻿using ColonThreePet.Core.Math;
+using ColonThreePet.Logging;
 
 namespace ColonThreePet.Core.Instances;
 
@@ -13,14 +14,33 @@ public sealed class WorldInstance : Instance {
 	/// </summary>
 	public Vector2d Position {
 		get => this.position;
-		set => this.setPropertyAndNotify(ref this.position, value);
+		set {
+			verifyThread();
+			if (this.IsDestroyed()) {
+				Logger.Warning($"{this} is destroyed and cannot be modified.");
+				return;
+			}
+			if (this.position.ApproxEquals(value)) return;
+			this.position = value;
+			this.notifyPropertyChange();
+		}
 	}
 	/// <summary>
 	/// Determines the dimetions of an instance (width, height)
 	/// </summary>
 	public Vector2d Size {
 		get => this.size;
-		set => this.setPropertyAndNotify(ref this.size, clampToMinVector(value));
+		set {
+			verifyThread();
+			if (this.IsDestroyed()) {
+				Logger.Warning($"{this} is destroyed and cannot be modified.");
+				return;
+			}
+			var newValue = clampToMinVector(value);
+			if (this.size.ApproxEquals(newValue)) return;
+			this.size = newValue;
+			this.notifyPropertyChange();
+		}
 	}
 
 	public WorldInstance() {
