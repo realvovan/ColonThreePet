@@ -48,11 +48,11 @@ public sealed class WorldInstance : Instance {
 			if (args.Descendant is WorldInstanceComponentBase component) {
 				if (args.TypeOfChange == Events.DescendantChangedArgs.ChangeType.Added) {
 					foreach (var i in this.GetChildrenOfType<WorldInstanceComponentBase>()) {
-						if (i != args.Descendant) component.onSiblingComponentAdded(component);
+						if (i != args.Descendant) i.onSiblingComponentAdded(component);
 					}
 				} else {
 					foreach (var i in this.GetChildrenOfType<WorldInstanceComponentBase>()) {
-						if (i != args.Descendant) component.onSiblingComponentRemoving(component);
+						if (i != args.Descendant) i.onSiblingComponentRemoving(component);
 					}
 				}
 			}
