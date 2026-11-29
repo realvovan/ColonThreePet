@@ -8,33 +8,11 @@ namespace ColonThreePet.Core.Instances;
 /// The superclass to all <c>RenderComponents</c>,
 /// which, when parented to <see cref="WorldInstance"/>s, allows them to be rendered and visible in the world
 /// </summary>
-public abstract class RenderComponent : Instance {
-	// property fields
-	private bool isEnabled = true;
-	private bool isActive = false;
-	//
-
-	protected static readonly RunService RunService = Engine.GetService<RunService>();
-
-	/// <summary>Toggles whether or not the component is enabled.</summary>
-	public bool IsEnabled {
-		get => this.isEnabled;
-		set {
-			this.setPropertyAndNotify(ref this.isEnabled, value);
-			this.updateIsActive();
-		}
-	}
-
-	/// <summary>Indicated if the component is active in the world</summary>
-	public bool IsActive {
-		get => this.isActive;
-		private set => this.setPropertyAndNotify(ref this.isActive, value);
-	}
-
+public abstract class RenderComponent : WorldInstanceComponentBase {
 	/// <summary>
-	/// Returns the WPF UI element that is put on the screen.
+	/// Gets the WPF UI element that is put on the screen.
 	/// </summary>
-	public abstract FrameworkElement GetDrawable();
+	public abstract FrameworkElement Drawable { get; }
 	
 	/// <summary>
 	/// Updates the position and size of the UI element on the screen.
@@ -42,7 +20,7 @@ public abstract class RenderComponent : Instance {
 	/// </summary>
 	protected virtual void updateDrawable() {
 		if (this.Parent is not WorldInstance parent) return;
-		var drawable = this.GetDrawable();
+		var drawable = this.Drawable;
 		drawable.Width = parent.Size.X;
 		drawable.Height = parent.Size.Y;
 		Canvas.SetLeft(drawable,parent.Position.X);
@@ -55,36 +33,40 @@ public abstract class RenderComponent : Instance {
 	protected virtual void parentPropertyChangeSignal(object? sender,PropertyChangedEventArgs args) {
 		switch (args.PropertyName) {
 			case "Position":
-				RunService.RenderThreadContext.Defer(this, args.PropertyName, () => {
+				Engine.GetService<RunService>().RenderThreadContext.Defer(this, args.PropertyName, () => {
 					var position = ((WorldInstance)sender!).Position;
-					Canvas.SetLeft(this.GetDrawable(),position.X);
-					Canvas.SetTop(this.GetDrawable(),position.Y);
+					Canvas.SetLeft(this.Drawable,position.X);
+					Canvas.SetTop(this.Drawable,position.Y);
 				});
 				break;
 			case "Size":
-				RunService.RenderThreadContext.Defer(this, args.PropertyName, () => {
+				Engine.GetService<RunService>().RenderThreadContext.Defer(this, args.PropertyName, () => {
 					var size = ((WorldInstance)sender!).Size;
-					this.GetDrawable().Width = size.X;
-					this.GetDrawable().Height = size.Y;
+					this.Drawable.Width = size.X;
+					this.Drawable.Height = size.Y;
 				});
 				break;
 		}
 	}
 
-	/// <summary>Sets the <c>IsActive</c> property depending on the <c>IsEnabled</c>,
-	/// the <c>Parent</c> property, and its ancestry.
-	/// </summary>
-	private void updateIsActive() {
-		this.IsActive = this.IsEnabled && this.Parent is WorldInstance && this.IsAncestorOf(Engine.Workspace);
+	protected override void onAttached() {
+		Engine.Workspace.AddDrawable(this.Drawable);
+		Engine.GetService<RunService>().RenderThreadContext.Defer(this, nameof(onAttached), this.updateDrawable);
+		this.Parent.PropertyChanged += parentPropertyChangeSignal;
 	}
 
-	protected override void onParentChange(Instance? oldParent) {
-		RunService.RenderThreadContext.Defer(this, nameof(this.Parent), this.updateDrawable);
-		if (oldParent is WorldInstance) oldParent.PropertyChanged -= parentPropertyChangeSignal;
-		if (this.Parent is WorldInstance) this.Parent.PropertyChanged += parentPropertyChangeSignal;
+	protected override void onDetached(WorldInstance oldParent) {
+		Engine.Workspace.RemoveDrawable(this.Drawable);
+		oldParent.PropertyChanged -= parentPropertyChangeSignal;
 	}
 
-	protected RenderComponent() {
-		this.AncestryChanged += (sender,args) => this.updateIsActive();
+	protected sealed override void updateIsActive() {
+		base.updateIsActive();
+
+		if (this.isActive) {
+			Engine.Workspace.AddDrawable(this.Drawable);
+		} else {
+			Engine.Workspace.RemoveDrawable(this.Drawable);
+		}
 	}
 }

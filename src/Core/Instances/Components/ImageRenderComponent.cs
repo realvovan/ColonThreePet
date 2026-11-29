@@ -9,7 +9,11 @@ namespace ColonThreePet.Core.Instances;
 /// When parented to <see cref="WorldInstance">, renders its parent as an image on the screen.
 /// </summary>
 public class ImageRenderComponent : RenderComponent {
-	private readonly Image image;
+	private readonly Image image = Engine.GetService<RunService>().RenderThreadContext.Invoke(() => new Image {
+		Stretch = Stretch.Fill,
+	});
+
+	public override FrameworkElement Drawable => this.image;
 
 	/// <summary>
 	/// Determines the image that will be shown on the screen.
@@ -28,7 +32,7 @@ public class ImageRenderComponent : RenderComponent {
 	/// Sets the <see cref="ImageRenderComponent.ImageSource"/> property to a <see cref="BitmapImage"/> at a provided path
 	/// </summary>
 	public void SetImage(string path) {
-		RunService.RenderThreadContext.Defer(this, nameof(this.ImageSource), () => {
+		Engine.GetService<RunService>().RenderThreadContext.Defer(this, nameof(this.ImageSource), () => {
 			this.ImageSource = new BitmapImage(new Uri(path));
 		});
 	}
@@ -37,16 +41,8 @@ public class ImageRenderComponent : RenderComponent {
 	/// The image object must be created on the rendering thread. (See <seealso cref="RunService.RenderThreadContext"/>)
 	/// </summary>
 	public void SetImage(ImageSource image) {
-		RunService.RenderThreadContext.Defer(this, nameof(this.ImageSource), () => {
+		Engine.GetService<RunService>().RenderThreadContext.Defer(this, nameof(this.ImageSource), () => {
 			this.ImageSource = image;
-		});
-	}
-
-	public override FrameworkElement GetDrawable() => this.image;
-
-	public ImageRenderComponent() : base() {
-		this.image = RunService.RenderThreadContext.Invoke(() => new Image {
-			Stretch = Stretch.Fill,
 		});
 	}
 }

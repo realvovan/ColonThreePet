@@ -2,7 +2,7 @@
 
 namespace ColonThreePet.Core.Events;
 
-public class AncestryChangedArgs(Instance child, Instance parent) : EventArgs {
+public class AncestryChangedArgs(Instance child, Instance? oldParent) : EventArgs {
 	public Instance Child { get; } = child;
-	public Instance Parent { get; } = parent;
+	public Instance? OldParent { get; } = oldParent;
 }

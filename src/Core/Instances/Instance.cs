@@ -45,6 +45,10 @@ public abstract class Instance {
 			});
 		}
 	};
+	/// <summary>
+	/// Fires after a child is either added or is about to be removed.
+	/// </summary>
+	public event EventHandler<DescendantChangedArgs>? ChildChanged;
 
 	public Instance this[string name] {
 		get {
@@ -112,6 +116,7 @@ public abstract class Instance {
 		}
 
 		this.PropertyChanged = null;
+		this.ChildChanged = null;
 		this.DescendantsChanged = null!;
 		this.AncestryChanged = null!;
 
@@ -128,6 +133,16 @@ public abstract class Instance {
 		}
 		return null;
 	}
+
+	public T? FindFirstChildOfType<T>() where T : Instance {
+		verifyThread();
+		foreach (var bucket in this.children) {
+			foreach (var child in bucket.Value) {
+				if (child is T) return (T)child;
+			}
+		}
+		return null;
+	} // check if it has 0 references and if so, then remove it
 
 	/// <summary>
 	/// Returns <c>true</c> if the <see cref="Instance"/> is an ancestor of the given descendant.
@@ -169,8 +184,8 @@ public abstract class Instance {
 	public IList<Instance> GetChildren() {
 		verifyThread();
 		var children = new List<Instance>();
-		foreach (var bucket in this.children.Values) {
-			foreach (var child in bucket) {
+		foreach (var bucket in this.children) {
+			foreach (var child in bucket.Value) {
 				children.Add(child);
 			}
 		}
@@ -184,8 +199,8 @@ public abstract class Instance {
 	public IList<T> GetChildrenOfType<T>() where T : Instance {
 		verifyThread();
 		var children = new List<T>();
-		foreach (var bucket in this.children.Values) {
-			foreach (var child in bucket) {
+		foreach (var bucket in this.children) {
+			foreach (var child in bucket.Value) {
 				if (child is T) children.Add((T)child);
 			}
 		}
@@ -209,9 +224,14 @@ public abstract class Instance {
 
 		// Remove from old parent
 		if (this.parent is not null && this.parent.children.TryGetValue(this.Name, out var bucket)) {
-			bucket.Remove(this);
-			this.parent.DescendantsChanged.Invoke(this.parent, new DescendantChangedArgs(this, DescendantChangedArgs.ChangeType.Removed));
-			if (bucket.Count == 0) this.parent.children.Remove(this.Name); // Remove the bucket if it's empty
+			int index = bucket.IndexOf(this);
+			if (index != -1) {
+				// event called before the removing
+				this.parent.ChildChanged?.Invoke(this.parent, new DescendantChangedArgs(this, DescendantChangedArgs.ChangeType.Removing));
+				this.parent.DescendantsChanged.Invoke(this.parent, new DescendantChangedArgs(this, DescendantChangedArgs.ChangeType.Removing));
+				bucket.RemoveAt(index);
+				if (bucket.Count == 0) this.parent.children.Remove(this.Name); // Remove the bucket if it's empty
+			}
 		}
 
 		if (parent is not null) {
@@ -227,8 +247,11 @@ public abstract class Instance {
 
 		this.setPropertyAndNotify(ref this.parent, parent, nameof(Parent));
 		this.onParentChange(oldParent);
-		this.AncestryChanged.Invoke(this, new AncestryChangedArgs(this, parent!));
-		parent?.DescendantsChanged.Invoke(parent, new DescendantChangedArgs(this, DescendantChangedArgs.ChangeType.Added));
+		this.AncestryChanged.Invoke(this, new AncestryChangedArgs(this, oldParent!));
+		if (parent is not null) {
+			parent.ChildChanged?.Invoke(parent, new DescendantChangedArgs(this, DescendantChangedArgs.ChangeType.Added));
+			parent.DescendantsChanged.Invoke(parent, new DescendantChangedArgs(this, DescendantChangedArgs.ChangeType.Added));
+		}
 	}
 
 	/// <summary>

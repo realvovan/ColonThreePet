@@ -1,7 +1,6 @@
 ﻿using ColonThreePet.Core.Events;
 using ColonThreePet.Logging;
 using System.Windows;
-using System.Windows.Controls;
 
 namespace ColonThreePet.Core.Instances;
 
@@ -64,40 +63,26 @@ public sealed class Workspace : ServiceInstance {
 		this.WindowClose = null;
 	}
 
+	public void AddDrawable(UIElement drawable) {
+		RunService.deferToRender(drawable, "DrawableAction", rtc => {
+			if (rtc.Scene.MainCanvas.Children.Contains(drawable)) return;
+			rtc.Scene.MainCanvas.Children.Add(drawable);
+		});
+	}
+
+	public void RemoveDrawable(UIElement drawable) {
+		RunService.deferToRender(drawable, "DrawableAction", rtc => {
+			rtc.Scene.MainCanvas.Children.Remove(drawable);
+		});
+	}
+
 	private void onDescendantsChanged(object? sender, DescendantChangedArgs args) {
-		if (args.Descendant is RenderComponent renderable) {
-			if (args.TypeOfChange == DescendantChangedArgs.ChangeType.Added) {
-				renderable.PropertyChanged += this.onRenderablePropertyChanged;
-				if (renderable.IsActive) RunService.deferToRender(
-					renderable,
-					nameof(renderable.IsActive),
-					rtc => this.safeAddDrawable(rtc.Scene.MainCanvas.Children, renderable.GetDrawable())
-				);
-			} else {
-				renderable.PropertyChanged -= this.onRenderablePropertyChanged;
-				RunService.deferToRender(renderable, nameof(renderable.IsActive), rtc => rtc.Scene.MainCanvas.Children.Remove(renderable.GetDrawable()));
-			}
-		} else if (args.Descendant is PhysicsComponent pc) {
+		if (args.Descendant is PhysicsComponent pc) {
 			if (args.TypeOfChange == DescendantChangedArgs.ChangeType.Added) {
 				this.physicsComponentsIndex.Add(pc);
 			} else {
 				this.physicsComponentsIndex.Remove(pc);
 			}
-		}
-	}
-
-	private void safeAddDrawable(UIElementCollection uis, UIElement drawable) {
-		if (uis.Contains(drawable)) return;
-		uis.Add(drawable);
-	}
-
-	private void onRenderablePropertyChanged(object? sender, PropertyChangedEventArgs args) {
-		if (args.PropertyName != "IsActive") return;
-		var renderable = (RenderComponent)sender!;
-		if (renderable.IsActive) {
-			RunService.deferToRender(renderable, args.PropertyName, rtc => this.safeAddDrawable(rtc.Scene.MainCanvas.Children, renderable.GetDrawable()));
-		} else {
-			RunService.deferToRender(renderable, args.PropertyName, rtc => rtc.Scene.MainCanvas.Children.Remove(renderable.GetDrawable()));
 		}
 	}
 

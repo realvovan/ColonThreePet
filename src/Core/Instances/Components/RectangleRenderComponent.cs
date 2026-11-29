@@ -12,24 +12,20 @@ public sealed class RectangleRenderComponent : RenderComponent {
 	private ColorSource backgroundColor = Color3.FromRGB(0,0,0);
 	//
 
-	private readonly Rectangle rect;
+	private readonly Rectangle rect = Engine.GetService<RunService>().RenderThreadContext.Invoke(() => new Rectangle());
+
+	public override FrameworkElement Drawable => this.rect;
 
 	public ColorSource BackgroundColor {
 		get => this.backgroundColor;
 		set {
 			this.setPropertyAndNotify(ref this.backgroundColor, value);
-			RunService.RenderThreadContext.Defer(this, nameof(this.BackgroundColor), () => this.rect.Fill = value.ToBrush());
+			Engine.GetService<RunService>().RenderThreadContext.Defer(this, nameof(this.BackgroundColor), () => this.rect.Fill = value.ToBrush());
 		}
 	}
 
 	protected override void updateDrawable() {
 		base.updateDrawable();
 		this.rect.Fill = this.backgroundColor.ToBrush();
-	}
-
-	public override FrameworkElement GetDrawable() => this.rect;
-
-	public RectangleRenderComponent() : base() {
-		this.rect = RunService.RenderThreadContext.Invoke(() => new Rectangle());
 	}
 }

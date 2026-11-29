@@ -5,7 +5,7 @@ namespace ColonThreePet.Core.Events;
 public class DescendantChangedArgs(Instance descendant,DescendantChangedArgs.ChangeType changeType) : EventArgs {
 	public enum ChangeType {
 		Added,
-		Removed
+		Removing
 	}
 
 	public Instance Descendant { get; } = descendant;
