@@ -58,12 +58,22 @@ public sealed class RunService : ServiceInstance {
 			Logger.Warning("RunService.stop() failed because the service is already stopped.");
 			return;
 		}
+
 		void safeInvoke(Action action) {
 			if (
 				this.renderThreadContext.Application.Dispatcher.HasShutdownStarted
 				|| this.renderThreadContext.Application.Dispatcher.HasShutdownFinished
 			) return;
-			this.renderThreadContext.Invoke(action);
+
+			// added a try/catch because sometimes it throws, even though i check if the dispatcher is available.
+			try {
+				this.renderThreadContext.Application.Dispatcher.Invoke(action);
+			} catch (TaskCanceledException e) {
+				Logger.Info("Encountered an exception while stopping RunService. "
+					+ "Some work may on the rendering thread may have been dropped. Exception:\n"
+					+ e.ToString()
+				);
+			}
 		}
 
 		safeInvoke(() => CompositionTarget.Rendering -= onRender);

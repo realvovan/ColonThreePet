@@ -94,12 +94,6 @@ public abstract class Instance {
 	protected virtual bool isParentLocked => false;
 
 	/// <summary>
-	/// Called after the direnct parent of the <see cref="Instance"/> is changed.
-	/// Child classes may override this method to implement some functionality instead of using <see cref="Instance.AncestryChanged"/>
-	/// </summary>
-	protected virtual void onParentChange(Instance? oldParent) { }
-
-	/// <summary>
 	/// Sets the <see cref="Instance.Parent"/> property to <c>null</c>, locks the <see cref="Instance.Parent"/> property,
 	/// disconnects all events, and calls <c>Destroy()</c> on all children.
 	/// </summary>
@@ -210,6 +204,7 @@ public abstract class Instance {
 	/// <summary>
 	/// Returns whether this <see cref="Instance"/> is destroyed. Destroyed instances cannot be modified.
 	/// </summary>
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public bool IsDestroyed() => this.isDestroyed;
 
 	/// <summary>
@@ -246,7 +241,6 @@ public abstract class Instance {
 		var oldParent = this.parent;
 
 		this.setPropertyAndNotify(ref this.parent, parent, nameof(Parent));
-		this.onParentChange(oldParent);
 		this.AncestryChanged.Invoke(this, new AncestryChangedArgs(this, oldParent!));
 		if (parent is not null) {
 			parent.ChildChanged?.Invoke(parent, new DescendantChangedArgs(this, DescendantChangedArgs.ChangeType.Added));
@@ -265,7 +259,10 @@ public abstract class Instance {
 	/// </param>
 	protected void setPropertyAndNotify<T>(ref T property, T value, [CallerMemberName] string? propertyName = null) {
 		verifyThread();
-		if (this.isDestroyed) throw new InvalidOperationException($"{this} is destroyed and cannot be modified.");
+		if (this.isDestroyed) {
+			Logger.Warning($"{this} is destroyed and cannot be modified.");
+			return;
+		}
 		if (Object.Equals(property, value)) return;
 		property = value;
 		this.PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName!));

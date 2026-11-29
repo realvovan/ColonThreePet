@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.Runtime.CompilerServices;
+using System.Windows;
 
 namespace ColonThreePet.Core.Math;
 
@@ -10,17 +11,21 @@ public readonly struct Vector2d(double x, double y) {
 
 	public override int GetHashCode() => HashCode.Combine(this.X, this.Y);
 	public override bool Equals(object? obj) => obj is Vector2d other && this.X == other.X && this.Y == other.Y;
+	public override string ToString() => $"[{this.X}, {this.Y}]";
+
+	public bool ApproxEquals(Vector2d other, double eps = 1e-6) {
+		return System.Math.Abs(this.X - other.X) < eps
+			&& System.Math.Abs(this.Y - other.Y) < eps;
+	}
 
 	internal Point toPoint() => new Point(this.X, this.Y);
 
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public static Vector2d operator +(Vector2d a, Vector2d b) => new(a.X + b.X, a.Y + b.Y);
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public static Vector2d operator -(Vector2d a, Vector2d b) => new(a.X - b.X, a.Y - b.Y);
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public static bool operator ==(Vector2d a, Vector2d b) => a.X == b.X && a.Y == b.Y;
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public static bool operator !=(Vector2d a, Vector2d b) => !(a == b);
-
-
-	// vector2d with vector2f operations
-	public static bool operator ==(Vector2d a, Vector2f b) => a.X == b.X && a.Y == b.Y;
-	public static bool operator !=(Vector2d a, Vector2f b) => !(a == b);
-	public static explicit operator Vector2f(Vector2d self) => new Vector2f((float)self.X, (float)self.Y);
 }
