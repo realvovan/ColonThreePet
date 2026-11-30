@@ -18,12 +18,23 @@ public readonly struct Vector2d(double x, double y) {
 			&& System.Math.Abs(this.Y - other.Y) < eps;
 	}
 
+	public Vector2d Lerp(Vector2d other, double alpha) {
+		return new Vector2d(
+			this.X + alpha * (other.X - this.X),
+			this.Y + alpha * (other.Y - this.Y)
+		);
+	}
+
 	internal Point toPoint() => new Point(this.X, this.Y);
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public static Vector2d operator +(Vector2d a, Vector2d b) => new(a.X + b.X, a.Y + b.Y);
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public static Vector2d operator -(Vector2d a, Vector2d b) => new(a.X - b.X, a.Y - b.Y);
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
+	public static Vector2d operator *(Vector2d vec, double scalar) => new(vec.X * scalar, vec.Y * scalar);
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
+	public static Vector2d operator *(double scalar, Vector2d vec) => new(vec.X * scalar, vec.Y * scalar);
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public static bool operator ==(Vector2d a, Vector2d b) => a.X == b.X && a.Y == b.Y;
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]

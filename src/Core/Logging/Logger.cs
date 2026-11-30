@@ -34,6 +34,11 @@ public static partial class Logger {
 	public static string LogDirectory { get; private set; } = "";
 	/// <summary>Logs with a level below this will not be shown or saved to a file.</summary>
 	public static LogLevel MinimumLevel { get; set; } = LogLevel.Debug;
+	/// <summary>
+	/// Determines whether the logger will write to a file or only to the console.
+	/// Crashes are always written to a file regardless of this property.
+	/// </summary>
+	public static bool WriteToFile { get; set; } = true;
 
 	/// <summary>
 	/// Begins listening to logs.
@@ -142,7 +147,7 @@ public static partial class Logger {
 #if DEBUG
 		writeToConsole(e.Level, e.Message);
 #endif
-
+		if (!WriteToFile) return;
 		try { writer.WriteLine(
 				$"[{e.UtcTime.ToLocalTime():yyyy-MM-dd HH:mm:ss.fff}] [{levelNames[(int)e.Level]}] {e.Message}"
 			); } catch { }
