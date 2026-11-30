@@ -19,4 +19,11 @@ public static class AnalyzingUtils {
 
 		Logger.Debug(sb.ToString());
 	}
+
+	public static void PrintPendingJobs(LogLevel logLevel = LogLevel.Info) {
+		var jobsInfo = Engine.GetService<RunService>().PendingJobs;
+		Logger.Log(logLevel,
+			$"Main thread:      pending {jobsInfo.PendingDeferQueueMainJobs} on the defer queue, {jobsInfo.PendingInvokationQueueMainJobs} on the invokation queue.");
+		Logger.Log(logLevel, $"Rendering thread: pending {jobsInfo.PendingDeferQueueRenderJobs} on the defer queue.");
+	}
 }

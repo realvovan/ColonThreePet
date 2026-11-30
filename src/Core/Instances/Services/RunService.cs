@@ -35,6 +35,13 @@ public sealed class RunService : ServiceInstance {
 	/// <inheritdoc cref="RunServiceUtils.MainThreadContext"/>
 	public IThreadContext MainThreadContext => this.mainThreadContext;
 
+	/// <summary>Gets information about pending jobs in the main and render thread contexts.</summary>
+	public PendingJobsInfo PendingJobs => new PendingJobsInfo {
+		PendingDeferQueueMainJobs = this.mainThreadContext.jobCounts.deferCount,
+		PendingInvokationQueueMainJobs = this.mainThreadContext.jobCounts.invokationQueueCount,
+		PendingDeferQueueRenderJobs = this.renderThreadContext.jobCount
+	};
+
 	internal void deferToRender(object owner, string key, Action<RenderThreadContext> action) {
 		this.renderThreadContext.Defer(owner, key, () => action(this.renderThreadContext));
 	}

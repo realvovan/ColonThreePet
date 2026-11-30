@@ -14,6 +14,11 @@ sealed class MainThreadContext : IThreadContext {
 	private readonly Dictionary<(object, string), Action> onPhysicsActionsQueue = new();
 	private readonly ConcurrentQueue<Action> invokationQueue = new();
 
+	/// <summary>
+	/// Gets the number of pending jobs in the defer and invokation queues. This exists for debugging purposes.
+	/// </summary>
+	internal (int deferCount, int invokationQueueCount) jobCounts => (this.onPhysicsActionsQueue.Count, this.invokationQueue.Count);
+
 	public void Defer(object owner, string key, Action action) {
 		lock (this.onPhysicsActionsQueue) {
 			this.onPhysicsActionsQueue[(owner, key)] = action;

@@ -20,6 +20,11 @@ sealed class RenderThreadContext : IThreadContext {
 
 	public MainScene Scene => this.scene;
 
+	/// <summary>
+	/// Gets the pending job count in the defer list. This exists for debugging purposes.
+	/// </summary>
+	internal int jobCount => this.onRenderActionsQueue?.Count ?? 0;
+
 	public void Defer(object owner, string key, Action action) {
 		lock (this.onRenderActionsQueue) {
 			this.onRenderActionsQueue[(owner, key)] = action;
