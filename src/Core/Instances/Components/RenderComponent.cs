@@ -9,6 +9,10 @@ namespace ColonThreePet.Core.Instances;
 /// which, when parented to <see cref="WorldInstance"/>s, allows them to be rendered and visible in the world
 /// </summary>
 public abstract class RenderComponent : WorldInstanceComponentBase {
+	protected static readonly RunService RunService = Engine.GetService<RunService>();
+	protected static readonly Func<Point, Point> pointFromScreen
+		= RunService.renderThreadContext.Scene.PointFromScreen;
+
 	/// <summary>
 	/// Gets the WPF UI element that is put on the screen.
 	/// </summary>
@@ -21,10 +25,12 @@ public abstract class RenderComponent : WorldInstanceComponentBase {
 	protected virtual void updateDrawable() {
 		if (this.Parent is not WorldInstance parent) return;
 		var drawable = this.Drawable;
-		drawable.Width = parent.Size.X;
-		drawable.Height = parent.Size.Y;
-		Canvas.SetLeft(drawable,parent.Position.X);
-		Canvas.SetTop(drawable,parent.Position.Y);
+		Point actualSize = pointFromScreen(parent.Size.toPoint());
+		drawable.Width = actualSize.X;
+		drawable.Height = actualSize.Y;
+		Point actualPosition = pointFromScreen(parent.Position.toPoint());
+		Canvas.SetLeft(drawable, actualPosition.X);
+		Canvas.SetTop(drawable, actualPosition.Y);
 	}
 
 	/// <summary>
@@ -33,15 +39,15 @@ public abstract class RenderComponent : WorldInstanceComponentBase {
 	protected virtual void parentPropertyChangeSignal(object? sender,PropertyChangedEventArgs args) {
 		switch (args.PropertyName) {
 			case "Position":
-				Engine.GetService<RunService>().RenderThreadContext.Defer(this, args.PropertyName, () => {
-					var position = ((WorldInstance)sender!).Position;
+				RunService.RenderThreadContext.Defer(this, args.PropertyName, () => {
+					Point position = pointFromScreen(((WorldInstance)sender!).Position.toPoint());
 					Canvas.SetLeft(this.Drawable,position.X);
 					Canvas.SetTop(this.Drawable,position.Y);
 				});
 				break;
 			case "Size":
-				Engine.GetService<RunService>().RenderThreadContext.Defer(this, args.PropertyName, () => {
-					var size = ((WorldInstance)sender!).Size;
+				RunService.RenderThreadContext.Defer(this, args.PropertyName, () => {
+					Point size = pointFromScreen(((WorldInstance)sender!).Size.toPoint());
 					this.Drawable.Width = size.X;
 					this.Drawable.Height = size.Y;
 				});
@@ -51,7 +57,7 @@ public abstract class RenderComponent : WorldInstanceComponentBase {
 
 	protected override void onAttached() {
 		Engine.Workspace.AddDrawable(this.Drawable);
-		Engine.GetService<RunService>().RenderThreadContext.Defer(this, nameof(onAttached), this.updateDrawable);
+		RunService.RenderThreadContext.Defer(this, nameof(onAttached), this.updateDrawable);
 		this.Parent.PropertyChanged += parentPropertyChangeSignal;
 	}
 

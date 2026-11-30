@@ -18,7 +18,7 @@ public sealed class RunService : ServiceInstance {
 
 	private TimeSpan lastRenderTime;
 	private CancellationTokenSource? physicsCts;
-	private readonly RenderThreadContext renderThreadContext = new();
+	internal readonly RenderThreadContext renderThreadContext = new();
 	private readonly MainThreadContext mainThreadContext = new();
 
 	/// <summary>

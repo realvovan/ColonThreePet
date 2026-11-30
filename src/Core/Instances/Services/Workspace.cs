@@ -1,4 +1,5 @@
 ﻿using ColonThreePet.Core.Events;
+using ColonThreePet.Core.Math;
 using ColonThreePet.Logging;
 using System.Windows;
 
@@ -11,6 +12,7 @@ namespace ColonThreePet.Core.Instances;
 public sealed class Workspace : ServiceInstance {
 	// property fields
 	private double gravity = 720d, airDrag = 0.15d, bounceThreshold = 5d;
+	private Vector2d screenSize;
 	//
 
 	private bool isStarted = false;
@@ -39,6 +41,11 @@ public sealed class Workspace : ServiceInstance {
 	public double BounceThreshold {
 		get => this.bounceThreshold;
 		set => this.setPropertyAndNotify(ref this.bounceThreshold, value);
+	}
+
+	public Vector2d ScreenSize {
+		get => this.screenSize;
+		set => this.setPropertyAndNotify(ref this.screenSize, value);
 	}
 
 	// technically isnt safe since you can cast it to a list
@@ -97,6 +104,17 @@ public sealed class Workspace : ServiceInstance {
 					this.WindowClose?.Invoke();
 				});
 			};
+			void onLoaded(object sender, EventArgs args) {
+				Point p = rtc.Scene.PointToScreen(new Point(
+					SystemParameters.WorkArea.Width, SystemParameters.WorkArea.Height
+				));
+				this.RunService.MainThreadContext.Defer(this, nameof(ScreenSize), () => {
+					this.ScreenSize = new Vector2d(p.X, p.Y);
+					Logger.Debug("Screen size loaded");
+				});
+				rtc.Scene.Loaded -= onLoaded;
+			}
+			rtc.Scene.Loaded += onLoaded;
 		});
 	}
 }
