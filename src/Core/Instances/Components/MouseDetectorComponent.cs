@@ -7,7 +7,7 @@ public enum CursorIcons {
 	None, No, Arrow, Hand, ArrowWait, Cross, Help,
 	IBeam, Pen, ScrollAll, ScrollE, ScrollN, ScrollNE,
 	ScrollNS, ScrollNW, ScrollS, ScrollSE, ScrollSW, ScrollW,
-	ScrollWE, SizeAll, SizeNESW, SizeNS, SizeNWSE, SizeWE, UpArrow, Wait
+	ScrollWE, SizeAll, SizeNESW, SizeNS, SizeNWSE, SizeWE, UpArrow, Wait, Unspecified
 }
 
 /// <summary>
@@ -15,7 +15,7 @@ public enum CursorIcons {
 /// </summary>
 public sealed class MouseDetectorComponent : WorldInstanceComponentBase {
 	// propery fields
-	private CursorIcons cursorIcon;
+	private CursorIcons cursorIcon = CursorIcons.Unspecified;
 	//
 
 	/// <summary>Determins the mouse pointer icon when it hovers over the parent of this instance.</summary>
@@ -120,7 +120,7 @@ public sealed class MouseDetectorComponent : WorldInstanceComponentBase {
 			=> this.MouseEvent?.Invoke(this, MouseButtonPressEventArgs.fromWinMouseButtonArgs(args)));
 	}
 
-	private static Cursor getCursor(CursorIcons icon) {
+	private static Cursor? getCursor(CursorIcons icon) {
 		return icon switch {
 			CursorIcons.None => Cursors.None,
 			CursorIcons.No => Cursors.No,
@@ -149,8 +149,9 @@ public sealed class MouseDetectorComponent : WorldInstanceComponentBase {
 			CursorIcons.SizeWE => Cursors.SizeWE,
 			CursorIcons.UpArrow => Cursors.UpArrow,
 			CursorIcons.Wait => Cursors.Wait,
+			CursorIcons.Unspecified => null,
 
-			_ => Cursors.Arrow,
+			_ => null
 		};
 	}
 }
