@@ -1,4 +1,6 @@
 ﻿using ColonThreePet.Core.Events;
+using ColonThreePet.Core.Math;
+using ColonThreePet.Logging;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -13,11 +15,34 @@ public abstract class RenderComponent : WorldInstanceComponentBase {
 	protected static readonly Func<Point, Point> pointFromScreen
 		= RunService.renderThreadContext.Scene.PointFromScreen;
 
+	private bool requiresPositionUpdate = false;
+	private bool requiresSizeUpdate = false;
+
 	/// <summary>
 	/// Gets the WPF UI element that is put on the screen.
 	/// </summary>
 	public abstract FrameworkElement Drawable { get; }
 	
+	private void interpolateUiPosition() {
+		var parent = (WorldInstance)this.Parent!;
+		Vector2d interpolated = parent.GetInterpolatedState(RunService.FrameAlpha).Position;
+		Point pointPosition = pointFromScreen(interpolated.toPoint());
+		Canvas.SetLeft(this.Drawable, pointPosition.X);
+		Canvas.SetTop(this.Drawable, pointPosition.Y);
+
+		this.requiresPositionUpdate = !parent.Position.ApproxEquals(interpolated);
+	}
+
+	private void interpolateUiSize() {
+		var parent = (WorldInstance)this.Parent!;
+		Vector2d interpolated = parent.GetInterpolatedState(RunService.FrameAlpha).Size;
+		Point pointSize = pointFromScreen(interpolated.toPoint());
+		this.Drawable.Width = pointSize.X;
+		this.Drawable.Height = pointSize.Y;
+
+		this.requiresSizeUpdate = !parent.Size.ApproxEquals(interpolated);
+	}
+
 	/// <summary>
 	/// Updates the position and size of the UI element on the screen.
 	/// The method is called when the <c>Parent</c> property of the <see cref="RenderComponent"/> is changed
@@ -37,21 +62,10 @@ public abstract class RenderComponent : WorldInstanceComponentBase {
 	/// This method is called when the position or size properties of the <c>Parent</c> property are changed.
 	/// </summary>
 	protected virtual void parentPropertyChangeSignal(object? sender,PropertyChangedEventArgs args) {
-		switch (args.PropertyName) {
-			case "Position":
-				RunService.RenderThreadContext.Defer(this, args.PropertyName, () => {
-					Point position = pointFromScreen(((WorldInstance)sender!).Position.toPoint());
-					Canvas.SetLeft(this.Drawable,position.X);
-					Canvas.SetTop(this.Drawable,position.Y);
-				});
-				break;
-			case "Size":
-				RunService.RenderThreadContext.Defer(this, args.PropertyName, () => {
-					Point size = pointFromScreen(((WorldInstance)sender!).Size.toPoint());
-					this.Drawable.Width = size.X;
-					this.Drawable.Height = size.Y;
-				});
-				break;
+		if (args.PropertyName == "Position")
+			RunService.RenderThreadContext.Defer(this, args.PropertyName, this.interpolateUiPosition);
+		else if (args.PropertyName == "Size") {
+			RunService.RenderThreadContext.Defer(this, args.PropertyName, this.interpolateUiSize);
 		}
 	}
 
@@ -73,6 +87,17 @@ public abstract class RenderComponent : WorldInstanceComponentBase {
 			Engine.Workspace.AddDrawable(this.Drawable);
 		} else {
 			Engine.Workspace.RemoveDrawable(this.Drawable);
+		}
+	}
+
+	internal static void stepWorld() {
+		// called on render thread
+		var list = Engine.Workspace.RenderComponentsIndex;
+
+		for (int i = 0; i < list.Count; i++) {
+			RenderComponent rc = list[i];
+			if (rc.requiresPositionUpdate) rc.interpolateUiPosition();
+			if (rc.requiresSizeUpdate) rc.interpolateUiSize();
 		}
 	}
 }

@@ -99,8 +99,7 @@ public sealed class PhysicsComponent : WorldInstanceComponentBase {
 		position = new Vector2d(position.X, position.Y + this.vy * h);
 		if (this.canCollide) this.resolve(ref position, horizontal: false, h);
 
-		//Logger.Debug($"{parent.Position} and {position} = {parent.Position == position}");
-		parent.Position = position;
+		parent.MoveTo(position);
 
 		if (this.vx != oldVx || this.vy != oldVy)
 			this.notifyPropertyChange(nameof(this.Velocity));
@@ -206,8 +205,7 @@ public sealed class PhysicsComponent : WorldInstanceComponentBase {
 		}
 	}
 
-	internal static void stepWorld(double dt, double maxSubstep = 1d / 120d) {
-		if (dt <= 0) return;
+	internal static void stepWorld(double maxSubstep = 1d / 120d) {
 		var list = Engine.Workspace.PhysicsComponentsIndex;
 		
 		for (int i = 0; i < list.Count; i++) {
@@ -215,8 +213,8 @@ public sealed class PhysicsComponent : WorldInstanceComponentBase {
 			list[i].standingOverlap = 0d;
 		}
 
-		int steps = Max(1, (int)Ceiling(dt / maxSubstep));
-		double h = dt / steps;
+		int steps = Max(1, (int)Ceiling(RunService.PHYSICS_STEP / maxSubstep));
+		double h = RunService.PHYSICS_STEP / steps;
 
 		for (int s = 0; s < steps; s++) {
 			foreach (var pc in list) {

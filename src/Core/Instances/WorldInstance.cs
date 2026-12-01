@@ -9,38 +9,56 @@ public sealed class WorldInstance : Instance {
 	private Vector2d size = new Vector2d(100d, 100d);
 	//
 
+	private RenderState prevRenderState, currRenderState;
+
 	/// <summary>
 	/// Determines the position of an instance in the world
 	/// </summary>
 	public Vector2d Position {
 		get => this.position;
-		set {
-			verifyThread();
-			if (this.IsDestroyed()) {
-				Logger.Warning($"{this} is destroyed and cannot be modified.");
-				return;
-			}
-			if (this.position.ApproxEquals(value)) return;
-			this.position = value;
-			this.notifyPropertyChange();
-		}
+		set => this.MoveTo(value, teleport: true);
 	}
 	/// <summary>
 	/// Determines the dimetions of an instance (width, height)
 	/// </summary>
 	public Vector2d Size {
 		get => this.size;
-		set {
-			verifyThread();
-			if (this.IsDestroyed()) {
-				Logger.Warning($"{this} is destroyed and cannot be modified.");
-				return;
-			}
-			var newValue = clampToMinVector(value);
-			if (this.size.ApproxEquals(newValue)) return;
-			this.size = newValue;
-			this.notifyPropertyChange();
+		set => this.ResizeTo(value, teleport: true);
+	}
+
+	public void MoveTo(Vector2d position, bool teleport = false) {
+		if (!this.canUpdateVectorProperty(this.position, position)) return;
+		this.position = position;
+		this.snapshopRenderState(teleport);
+		this.notifyPropertyChange(nameof(Position));
+	}
+
+	public void ResizeTo(Vector2d size, bool teleport = false) {
+		var newValue = clampToMinVector(size);
+		if (!this.canUpdateVectorProperty(this.size, newValue)) return;
+		this.size = newValue;
+		this.snapshopRenderState(teleport: true);
+		this.notifyPropertyChange(nameof(Size));
+	}
+
+	public RenderState GetInterpolatedState(double alpha) => RenderState.Lerp(
+		this.prevRenderState, this.currRenderState, alpha
+	);
+
+	private bool canUpdateVectorProperty(Vector2d oldValue, Vector2d newValue) {
+		verifyThread();
+		if (this.IsDestroyed()) {
+			Logger.Warning($"{this} is destroyed and cannot be modified.");
+			return false;
 		}
+		return !oldValue.ApproxEquals(newValue);
+	}
+
+	private void snapshopRenderState(bool teleport = false) {
+		var now = new RenderState(this.position, this.size);
+
+		this.prevRenderState = teleport ? now : this.currRenderState;
+		this.currRenderState = now;
 	}
 
 	public WorldInstance() {

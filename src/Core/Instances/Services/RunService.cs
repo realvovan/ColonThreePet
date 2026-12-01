@@ -11,20 +11,26 @@ namespace ColonThreePet.Core.Instances;
 /// Service responsible for runtime activies
 /// </summary>
 public sealed class RunService : ServiceInstance {
+	public const double PHYSICS_STEP = 1d / 60d;
+
 	// event fields
-	private readonly SafeEvent<double> heartbeat = new();
+	private readonly SafeEvent heartbeat = new();
 	private readonly SafeEvent<double> render = new();
 	//
 
+	private double simTime;
 	private TimeSpan lastRenderTime;
 	private CancellationTokenSource? physicsCts;
 	internal readonly RenderThreadContext renderThreadContext = new();
 	private readonly MainThreadContext mainThreadContext = new();
+	private readonly Stopwatch sw = Stopwatch.StartNew();
+
+	public double FrameAlpha;
 
 	/// <summary>
 	/// Fires after every physics simulation step
 	/// </summary>
-	public ISafeEvent<Action<double>> Heartbeat => this.heartbeat;
+	public ISafeEvent<Action> Heartbeat => this.heartbeat;
 	/// <summary>
 	/// Fires just before objects are rendered. Note: connected callbacks execute on the rendering thread.
 	/// </summary>
@@ -41,6 +47,8 @@ public sealed class RunService : ServiceInstance {
 		PendingInvokationQueueMainJobs = this.mainThreadContext.jobCounts.invokationQueueCount,
 		PendingDeferQueueRenderJobs = this.renderThreadContext.jobCount
 	};
+
+	public double SimulationTime => this.simTime;
 
 	internal void deferToRender(object owner, string key, Action<RenderThreadContext> action) {
 		this.renderThreadContext.Defer(owner, key, () => action(this.renderThreadContext));
@@ -103,6 +111,11 @@ public sealed class RunService : ServiceInstance {
 		//if (e.RenderingTime == lastRenderTime) return;
 		// test if this makes a difference and then decide whether to keep this in the code
 
+		this.FrameAlpha = System.Math.Clamp(
+			(this.sw.Elapsed.TotalSeconds - Volatile.Read(ref this.simTime)) / PHYSICS_STEP,
+			0d, 1d
+		);
+
 		double dt = (e.RenderingTime - lastRenderTime).TotalSeconds;
 		lastRenderTime = e.RenderingTime;
 
@@ -113,25 +126,25 @@ public sealed class RunService : ServiceInstance {
 
 	private void runPhysics(CancellationToken ct) {
 		using var timer = new HighResTimer();
-		var sw = Stopwatch.StartNew();
-		double last = sw.Elapsed.TotalSeconds;;
+		double last = this.sw.Elapsed.TotalSeconds;;
 		double accumulator = 0d;
 
 		double loop() {
 			this.mainThreadContext.FlushRenderActionsQueue();
 			this.mainThreadContext.ProcessInvokationQueue();
 
-			const double STEP = 1d / 60d;
-			double now = sw.Elapsed.TotalSeconds;
+			double now = this.sw.Elapsed.TotalSeconds;
 			accumulator += System.Math.Min(now - last, 0.25);
 			last = now;
 
-			while (accumulator >= STEP) {
-				this.heartbeat.Invoke(STEP);
-				accumulator -= STEP;
+			while (accumulator >= PHYSICS_STEP) {
+				this.heartbeat.Invoke();
+				accumulator -= PHYSICS_STEP;
 			}
-			
-			return STEP - accumulator;
+
+			Volatile.Write(ref this.simTime, now - accumulator);
+
+			return PHYSICS_STEP - accumulator;
 		}
 
 		if (timer.IsAvailable) {

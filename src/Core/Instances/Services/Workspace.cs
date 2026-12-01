@@ -16,8 +16,11 @@ public sealed class Workspace : ServiceInstance {
 	//
 
 	private bool isStarted = false;
-	private readonly List<PhysicsComponent> physicsComponentsIndex = new();
 	private readonly RunService RunService;
+	private readonly List<PhysicsComponent> physicsComponentsIndex = new();
+	private List<RenderComponent> renderComponentsWriteIndex = new();
+	private List<RenderComponent> renderComponentsReadIndex = new();
+	private bool isRenderComponentsIndexDirty = false;
 
 	/// <inheritdoc cref="Application.Exit"/>
 	public event Action? WindowClose;
@@ -52,6 +55,7 @@ public sealed class Workspace : ServiceInstance {
 	// but i dont want to reallocate it on every read
 	/// <summary>A list of all <see cref="PhysicsComponent"/> instances present in the world</summary>
 	internal IReadOnlyList<PhysicsComponent> PhysicsComponentsIndex => this.physicsComponentsIndex;
+	internal IReadOnlyList<RenderComponent> RenderComponentsIndex => this.renderComponentsReadIndex;
 
 	internal void start(bool disableWpf) {
 		if (this.isStarted) {
@@ -59,7 +63,18 @@ public sealed class Workspace : ServiceInstance {
 			return;
 		}
 		this.isStarted = true;
-		Engine.GetService<RunService>().Heartbeat.Subscribe(dt => PhysicsComponent.stepWorld(dt));
+		RunService.Heartbeat.Subscribe(() => PhysicsComponent.stepWorld());
+		RunService.Render.Subscribe(dt => {
+			if (this.isRenderComponentsIndexDirty) {
+				lock (this.renderComponentsWriteIndex) {
+					(this.renderComponentsWriteIndex, this.renderComponentsReadIndex)
+						= (this.renderComponentsReadIndex, this.renderComponentsWriteIndex);
+					this.isRenderComponentsIndexDirty = false;
+				}
+			}
+
+			RenderComponent.stepWorld();
+		});
 
 		if (!disableWpf) {
 			RunService.invokeOnRender(rtc => rtc.Scene.Show());
@@ -89,6 +104,15 @@ public sealed class Workspace : ServiceInstance {
 				this.physicsComponentsIndex.Add(pc);
 			} else {
 				this.physicsComponentsIndex.Remove(pc);
+			}
+		} else if (args.Descendant is RenderComponent rc) {
+			lock (this.renderComponentsWriteIndex) {
+				this.isRenderComponentsIndexDirty = true;
+				if (args.TypeOfChange == DescendantChangedArgs.ChangeType.Added) {
+					this.renderComponentsWriteIndex.Add(rc);
+				} else {
+					this.renderComponentsWriteIndex.Remove(rc);
+				}
 			}
 		}
 	}
