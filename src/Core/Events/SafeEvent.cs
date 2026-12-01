@@ -9,7 +9,8 @@ namespace ColonThreePet.Core.Events;
 /// An exception inside a callback will not propagate and stop the program.
 /// </summary>
 /// <typeparam name="TDelegate">Signature of the callback</typeparam>
-public abstract class SafeEventBase<TDelegate> where TDelegate : Delegate {
+public abstract class SafeEventBase<TDelegate> : ISafeEvent<TDelegate>
+	where TDelegate : Delegate {
 	private class Entry(TDelegate handler, bool once) {
 		public readonly TDelegate Handler = handler;
 		public readonly bool Once = once;
@@ -75,11 +76,11 @@ public abstract class SafeEventBase<TDelegate> where TDelegate : Delegate {
 
 }
 
-public sealed class SafeEvent : SafeEventBase<Action>, ISafeEvent<Action> {
+public sealed class SafeEvent : SafeEventBase<Action> {
 	public void Invoke() => invoke(0, static (h, _) => h());
 }
 
-public sealed class SafeEvent<T> : SafeEventBase<Action<T>>, ISafeEvent<Action<T>> {
+public sealed class SafeEvent<T> : SafeEventBase<Action<T>> {
 	public void Invoke(T a) => invoke(a, static (h, s) => h(s));
 }
 
