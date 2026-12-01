@@ -1,6 +1,7 @@
 ﻿using System.Collections.Concurrent;
 using ColonThreePet.Core.Interfaces;
 using ColonThreePet.Core.Instances;
+using ColonThreePet.Logging;
 
 namespace ColonThreePet.Core.RunServiceUtils;
 
@@ -36,6 +37,8 @@ sealed class MainThreadContext : IThreadContext {
 			action();
 			return;
 		}
+
+		Logger.Info($"Invoking action on main thread. Note this blocks the calling thread until main thread responds.");
 		var tcs = new TaskCompletionSource();
 		this.invokationQueue.Enqueue(() => {
 			try {
@@ -50,6 +53,8 @@ sealed class MainThreadContext : IThreadContext {
 
 	public T Invoke<T>(Func<T> action) {
 		if (isMainThread()) return action();
+
+		Logger.Info($"Invoking action on main thread. Note this blocks the calling thread until main thread responds.");
 		var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
 		this.invokationQueue.Enqueue(() => {
 			try {
@@ -73,7 +78,7 @@ sealed class MainThreadContext : IThreadContext {
 				return Task.FromException<T>(e);
 			}
 		}
-		
+
 		var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
 		this.invokationQueue.Enqueue(() => {
 			try {

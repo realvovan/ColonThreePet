@@ -1,4 +1,5 @@
 ﻿using ColonThreePet.Core.Interfaces;
+using ColonThreePet.Logging;
 using System.Windows;
 
 namespace ColonThreePet.Core.RunServiceUtils;
@@ -38,10 +39,12 @@ sealed class RenderThreadContext : IThreadContext {
 	}
 
 	public void Invoke(Action action) {
+		Logger.Info($"Invoking action on render thread. Note this blocks the calling thread until render thread responds.");
 		this.application.Dispatcher.Invoke(action);
 	}
 
 	public T Invoke<T>(Func<T> action) {
+		Logger.Info($"Invoking func on render thread. Note this blocks the calling thread until render thread responds.");
 		return this.application.Dispatcher.Invoke(action);
 	}
 
