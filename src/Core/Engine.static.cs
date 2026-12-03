@@ -11,6 +11,8 @@ public static class Engine {
 	public readonly static EngineInstance Instance;
 	/// <inheritdoc cref="Instances.Workspace"/>
 	public readonly static Workspace Workspace;
+	/// <inheritdoc cref="Instances.RunService"/>
+	public readonly static RunService RunService; // exposing it through here because it's used often lol
 
 	/// <inheritdoc cref="EngineInstance.GetService{T}"/>
 	public static T GetService<T>() where T : ServiceInstance {
@@ -22,6 +24,7 @@ public static class Engine {
 		CrashHandler.Install();
 		Instance = new EngineInstance();
 		Instance.registerServices();
+		RunService = GetService<RunService>();
 		Workspace = GetService<Workspace>();
 	}
 }

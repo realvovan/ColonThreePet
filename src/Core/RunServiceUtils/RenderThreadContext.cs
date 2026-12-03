@@ -1,6 +1,7 @@
 ﻿using ColonThreePet.Core.Interfaces;
 using ColonThreePet.Logging;
 using System.Windows;
+using System.Windows.Media.Animation;
 
 namespace ColonThreePet.Core.RunServiceUtils;
 
@@ -78,6 +79,20 @@ sealed class RenderThreadContext : IThreadContext {
 			this.onRenderActionsQueue = new();
 			this.scene = new MainScene();
 			this.application = new Application();
+
+			int refreshRate = DisplayInfo.PrimaryRefreshRate;
+			Logger.Info($"Detected primary display refresh rate: {refreshRate}Hz");
+			Timeline.DesiredFrameRateProperty.OverrideMetadata(
+				typeof(Timeline),
+				new FrameworkPropertyMetadata { DefaultValue = refreshRate }
+			);
+			var anim = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(1)) {
+				AutoReverse = true,
+				RepeatBehavior = RepeatBehavior.Forever
+			};
+			anim.SetValue(Timeline.DesiredFrameRateProperty, refreshRate);
+			this.scene.ThingThatKeepsTheFrameratesUpTypeShi.BeginAnimation(UIElement.OpacityProperty, anim);
+
 			this.application.Run();
 		});
 		this.staThread.SetApartmentState(ApartmentState.STA);

@@ -16,11 +16,7 @@ public sealed class Workspace : ServiceInstance {
 	//
 
 	private bool isStarted = false;
-	private readonly RunService RunService;
 	private readonly List<PhysicsComponent> physicsComponentsIndex = new();
-	private List<RenderComponent> renderComponentsWriteIndex = new();
-	private List<RenderComponent> renderComponentsReadIndex = new();
-	private bool isRenderComponentsIndexDirty = false;
 
 	/// <inheritdoc cref="Application.Exit"/>
 	public event Action? WindowClose;
@@ -55,7 +51,6 @@ public sealed class Workspace : ServiceInstance {
 	// but i dont want to reallocate it on every read
 	/// <summary>A list of all <see cref="PhysicsComponent"/> instances present in the world</summary>
 	internal IReadOnlyList<PhysicsComponent> PhysicsComponentsIndex => this.physicsComponentsIndex;
-	internal IReadOnlyList<RenderComponent> RenderComponentsIndex => this.renderComponentsReadIndex;
 
 	internal void start(bool disableWpf) {
 		if (this.isStarted) {
@@ -63,21 +58,10 @@ public sealed class Workspace : ServiceInstance {
 			return;
 		}
 		this.isStarted = true;
-		RunService.Heartbeat.Subscribe(() => PhysicsComponent.stepWorld());
-		RunService.Render.Subscribe(dt => {
-			if (this.isRenderComponentsIndexDirty) {
-				lock (this.renderComponentsWriteIndex) {
-					(this.renderComponentsWriteIndex, this.renderComponentsReadIndex)
-						= (this.renderComponentsReadIndex, this.renderComponentsWriteIndex);
-					this.isRenderComponentsIndexDirty = false;
-				}
-			}
-
-			RenderComponent.stepWorld();
-		});
+		Engine.RunService.Heartbeat.Subscribe(() => PhysicsComponent.stepWorld());
 
 		if (!disableWpf) {
-			RunService.invokeOnRender(rtc => rtc.Scene.Show());
+			Engine.RunService.invokeOnRender(rtc => rtc.Scene.Show());
 		}
 	}
 
@@ -86,14 +70,14 @@ public sealed class Workspace : ServiceInstance {
 	}
 
 	public void AddDrawable(UIElement drawable) {
-		RunService.deferToRender(drawable, "DrawableAction", rtc => {
+		Engine.RunService.deferToRender(drawable, "DrawableAction", rtc => {
 			if (rtc.Scene.MainCanvas.Children.Contains(drawable)) return;
 			rtc.Scene.MainCanvas.Children.Add(drawable);
 		});
 	}
 
 	public void RemoveDrawable(UIElement drawable) {
-		RunService.deferToRender(drawable, "DrawableAction", rtc => {
+		Engine.RunService.deferToRender(drawable, "DrawableAction", rtc => {
 			rtc.Scene.MainCanvas.Children.Remove(drawable);
 		});
 	}
@@ -105,26 +89,16 @@ public sealed class Workspace : ServiceInstance {
 			} else {
 				this.physicsComponentsIndex.Remove(pc);
 			}
-		} else if (args.Descendant is RenderComponent rc) {
-			lock (this.renderComponentsWriteIndex) {
-				this.isRenderComponentsIndexDirty = true;
-				if (args.TypeOfChange == DescendantChangedArgs.ChangeType.Added) {
-					this.renderComponentsWriteIndex.Add(rc);
-				} else {
-					this.renderComponentsWriteIndex.Remove(rc);
-				}
-			}
 		}
 	}
 
 	internal Workspace() : base() {
-		this.RunService = Engine.GetService<RunService>();
 		this.DescendantsChanged += onDescendantsChanged;
 		// must be subscribed from the render thread since it owns the scene
-		this.RunService.invokeOnRender(rtc => {
+		Engine.GetService<RunService>().invokeOnRender(rtc => {
 			rtc.Scene.Closed += (sender, args) => {
 				// fire the event on the main thread
-				this.RunService.MainThreadContext.InvokeAsync(() => {
+				Engine.RunService.MainThreadContext.InvokeAsync(() => {
 					this.WindowClose?.Invoke();
 				});
 			};
@@ -132,7 +106,7 @@ public sealed class Workspace : ServiceInstance {
 				Point p = rtc.Scene.PointToScreen(new Point(
 					SystemParameters.WorkArea.Width, SystemParameters.WorkArea.Height
 				));
-				this.RunService.MainThreadContext.Defer(this, nameof(ScreenSize), () => {
+				Engine.RunService.MainThreadContext.Defer(this, nameof(ScreenSize), () => {
 					this.ScreenSize = new Vector2d(p.X, p.Y);
 					Logger.Debug("Screen size loaded");
 				});

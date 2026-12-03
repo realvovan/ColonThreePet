@@ -99,7 +99,7 @@ public sealed class PhysicsComponent : WorldInstanceComponentBase {
 		position = new Vector2d(position.X, position.Y + this.vy * h);
 		if (this.canCollide) this.resolve(ref position, horizontal: false, h);
 
-		parent.MoveTo(position);
+		parent.Position = position;
 
 		if (this.vx != oldVx || this.vy != oldVy)
 			this.notifyPropertyChange(nameof(this.Velocity));

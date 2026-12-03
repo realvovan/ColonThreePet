@@ -15,5 +15,7 @@
 		AllowsTransparency="True"
 		ResizeMode="NoResize">
 	<Canvas x:Name="MainCanvas" x:FieldModifier="public">
+		<Rectangle x:Name="ThingThatKeepsTheFrameratesUpTypeShi"
+		   Height="1" Width="1" Fill="Black"/>
 	</Canvas>
 </Window>
