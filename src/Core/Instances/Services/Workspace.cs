@@ -83,13 +83,21 @@ public sealed class Workspace : ServiceInstance {
 	}
 
 	private void onDescendantsChanged(object? sender, DescendantChangedArgs args) {
-		if (args.Descendant is PhysicsComponent pc) {
+		void recursivePhysicsCompChange(Instance instance, DescendantChangedArgs.ChangeType changeType) {
+			if (instance is PhysicsComponent pc) {
 			if (args.TypeOfChange == DescendantChangedArgs.ChangeType.Added) {
 				this.physicsComponentsIndex.Add(pc);
 			} else {
 				this.physicsComponentsIndex.Remove(pc);
 			}
 		}
+
+			instance.ForEachChild(c => {
+				recursivePhysicsCompChange(c, args.TypeOfChange);
+			});
+	}
+
+		recursivePhysicsCompChange(args.Descendant, args.TypeOfChange);
 	}
 
 	internal Workspace() : base() {
