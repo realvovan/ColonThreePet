@@ -44,7 +44,7 @@ public sealed class Workspace : ServiceInstance {
 
 	public Vector2d ScreenSize {
 		get => this.screenSize;
-		set => this.setPropertyAndNotify(ref this.screenSize, value);
+		private set => this.setPropertyAndNotify(ref this.screenSize, value);
 	}
 
 	// technically isnt safe since you can cast it to a list
@@ -85,17 +85,17 @@ public sealed class Workspace : ServiceInstance {
 	private void onDescendantsChanged(object? sender, DescendantChangedArgs args) {
 		void recursivePhysicsCompChange(Instance instance, DescendantChangedArgs.ChangeType changeType) {
 			if (instance is PhysicsComponent pc) {
-			if (args.TypeOfChange == DescendantChangedArgs.ChangeType.Added) {
-				this.physicsComponentsIndex.Add(pc);
-			} else {
-				this.physicsComponentsIndex.Remove(pc);
+				if (args.TypeOfChange == DescendantChangedArgs.ChangeType.Added) {
+					this.physicsComponentsIndex.Add(pc);
+				} else {
+					this.physicsComponentsIndex.Remove(pc);
+				}
 			}
-		}
 
 			instance.ForEachChild(c => {
 				recursivePhysicsCompChange(c, args.TypeOfChange);
 			});
-	}
+		}
 
 		recursivePhysicsCompChange(args.Descendant, args.TypeOfChange);
 	}
@@ -116,7 +116,7 @@ public sealed class Workspace : ServiceInstance {
 				));
 				Engine.RunService.MainThreadContext.Defer(this, nameof(ScreenSize), () => {
 					this.ScreenSize = new Vector2d(p.X, p.Y);
-					Logger.Debug("Screen size loaded");
+					Logger.Debug($"Screen size loaded: {this.ScreenSize}");
 				});
 				rtc.Scene.Loaded -= onLoaded;
 			}

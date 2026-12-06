@@ -68,8 +68,9 @@ public abstract class SafeEventBase<TDelegate> : ISafeEvent<TDelegate>
 				throw; // invalid thread is fatal
 			} catch (Exception e) {
 				Logger.Error("Exception caught inside a SafeEvent", e);
+			} finally {
+				if (i.Once) this.Unsubscribe(i.Handler);
 			}
-			if (i.Once) this.Unsubscribe(i.Handler);
 		}
 	}
 
