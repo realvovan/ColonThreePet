@@ -40,41 +40,60 @@ public sealed class MouseDetectorComponent : WorldInstanceComponentBase {
 			&& this.IsAncestorOf(Engine.Workspace)
 			&& this.Parent.GetChildrenOfType<MouseDetectorComponent>().Count == 1;
 
-		this.setCursorForRenderComponents(this.Parent?.GetChildrenOfType<RenderComponent>(), this.isActive ? this.cursorIcon : null);
+		var list = this.Parent?.GetChildrenOfType<RenderComponent>();
+		this.setCursorForRenderComponents(list, this.isActive ? this.cursorIcon : null);
+		this.setUpEventListenersForComponents(list, unsub: !this.isActive);
 	}
 
 	protected override void onAttached() {
 		var siblings = this.Parent.GetChildrenOfType<MouseDetectorComponent>();
 		if (siblings.Count > 1) {
-			var list = this.Parent?.GetChildrenOfType<RenderComponent>();
+			// if this is attached and theres more than 1 sibling mouse components,
+			// they are all disabled and mouse events are unsubbed from the render components
+			var list = this.Parent.GetChildrenOfType<RenderComponent>();
 			this.setCursorForRenderComponents(list, null);
 			this.setUpEventListenersForComponents(list, unsub: true);
 			foreach (var sibling in siblings) {
 				// just set it to false because there's more than one MouseDetectorComponent
 				sibling.IsActive = false;
 			}
-		} else {
-			var list = this.Parent?.GetChildrenOfType<RenderComponent>();
+		} else if (this.isActive) {
+			// if this is attached and it's the only sibling mouse component
+			// and it's active, then set up events and mouse cursor for the render components
+			var list = this.Parent.GetChildrenOfType<RenderComponent>();
 			this.setCursorForRenderComponents(list, this.cursorIcon);
 			this.setUpEventListenersForComponents(list);
 		}
 	}
 
 	protected override void onDetached(WorldInstance oldParent) {
-		var list = oldParent.GetChildrenOfType<RenderComponent>();
-		this.setCursorForRenderComponents(list, null);
-		this.setUpEventListenersForComponents(list, unsub: true);
+		var oldSiblings = oldParent.GetChildrenOfType<MouseDetectorComponent>();
+		if (oldSiblings.Count == 1) {
+			// if this is detached and there's one mouse component left in the old parent,
+			// then try enabling it (which also sets events)
+			oldSiblings[0].updateIsActive();
+		} else if (oldSiblings.Count == 0) {
+			// if this is detached and there's no mouse components left in the old parent,
+			// then unsubscribe events
+			var renderComponents = oldParent.GetChildrenOfType<RenderComponent>();
+			this.setCursorForRenderComponents(renderComponents, null);
+			this.setUpEventListenersForComponents(renderComponents, unsub: true);
+		}
 	}
 
 	protected internal override void onSiblingComponentAdded(WorldInstanceComponentBase sibling) {
 		if (sibling is not RenderComponent rc || !this.isActive) return;
+		// if a render component is added to the parent and this is active,
+		// then set up the events and mouse cursor
 		IList<RenderComponent> list = [rc];
 		this.setCursorForRenderComponents(list, this.cursorIcon);
 		this.setUpEventListenersForComponents(list);
 	}
 
 	protected internal override void onSiblingComponentRemoving(WorldInstanceComponentBase sibling) {
-		if (sibling is not RenderComponent rc) return;
+		if (sibling is not RenderComponent rc || !this.isActive) return;
+		// if a render component is removed to the parent and this is active,
+		// then un-set up the events and mouse cursor
 		IList<RenderComponent> list = [rc];
 		this.setCursorForRenderComponents(list, null);
 		this.setUpEventListenersForComponents(list, unsub: true);
