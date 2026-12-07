@@ -3,7 +3,7 @@
 namespace ColonThreePet.Core.Math;
 
 public abstract class ColorSource {
-	protected internal abstract Brush ToBrush();
+	public abstract Brush ToBrush();
 	public abstract override int GetHashCode();
 	public abstract override bool Equals(object? obj);
 

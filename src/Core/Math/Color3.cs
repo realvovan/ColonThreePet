@@ -7,7 +7,7 @@ public class Color3(byte r, byte g, byte b) : ColorSource {
 	public byte G { get; } = g;
 	public byte B { get; } = b;
 
-	protected internal override Brush ToBrush() => new SolidColorBrush(Color.FromRgb(this.R, this.G, this.B));
+	public override Brush ToBrush() => new SolidColorBrush(Color.FromRgb(this.R, this.G, this.B));
 
 	public override int GetHashCode() => HashCode.Combine(this.R, this.G, this.B);
 	public override bool Equals(object? obj) => obj is Color3 other && this == other;

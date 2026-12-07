@@ -13,7 +13,7 @@ public enum LinearGradientDirection {
 public class LinearGraidnetColor : ColorGradient {
 	public Vector2d StartPoint { get; init; }
 	public Vector2d EndPoint { get; init; }
-	protected internal override Brush ToBrush() => new LinearGradientBrush {
+	public override Brush ToBrush() => new LinearGradientBrush {
 		GradientStops = this.getGradientStops(),
 		StartPoint = this.StartPoint.toPoint(),
 		EndPoint = this.EndPoint.toPoint()
