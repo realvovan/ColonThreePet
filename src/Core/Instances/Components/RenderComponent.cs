@@ -1,5 +1,4 @@
 ﻿using ColonThreePet.Core.Events;
-using ColonThreePet.Logging;
 using System.Windows;
 using System.Windows.Controls;
 

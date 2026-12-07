@@ -1,4 +1,5 @@
 ﻿using ColonThreePet.Core.Events;
+using ColonThreePet.Logging;
 using System.Windows.Input;
 
 namespace ColonThreePet.Core.Instances;
@@ -18,6 +19,8 @@ public sealed class MouseDetectorComponent : WorldInstanceComponentBase {
 	private CursorIcons cursorIcon = CursorIcons.Unspecified;
 	//
 
+	private bool isAttached = false;
+
 	/// <summary>Determins the mouse pointer icon when it hovers over the parent of this instance.</summary>
 	public CursorIcons CursorIcon {
 		get => this.cursorIcon;
@@ -34,18 +37,24 @@ public sealed class MouseDetectorComponent : WorldInstanceComponentBase {
 	public event EventHandler<MouseButtonPressEventArgs>? MouseEvent;
 
 	protected override void updateIsActive() {
+		bool old = this.isActive;
+
 		this.IsActive =
 			this.isEnabled
 			&& this.Parent is WorldInstance
 			&& this.IsAncestorOf(Engine.Workspace)
 			&& this.Parent.GetChildrenOfType<MouseDetectorComponent>().Count == 1;
 
+		if (this.isActive == old) return;
 		var list = this.Parent?.GetChildrenOfType<RenderComponent>();
 		this.setCursorForRenderComponents(list, this.isActive ? this.cursorIcon : null);
 		this.setUpEventListenersForComponents(list, unsub: !this.isActive);
+		this.isAttached = this.isActive;
 	}
 
 	protected override void onAttached() {
+		if (this.isAttached) return;
+		this.isAttached = true;
 		var siblings = this.Parent.GetChildrenOfType<MouseDetectorComponent>();
 		if (siblings.Count > 1) {
 			// if this is attached and theres more than 1 sibling mouse components,
@@ -67,6 +76,7 @@ public sealed class MouseDetectorComponent : WorldInstanceComponentBase {
 	}
 
 	protected override void onDetached(WorldInstance oldParent) {
+		this.isAttached = false;
 		var oldSiblings = oldParent.GetChildrenOfType<MouseDetectorComponent>();
 		if (oldSiblings.Count == 1) {
 			// if this is detached and there's one mouse component left in the old parent,
