@@ -23,6 +23,8 @@ public abstract class SafeEventBase<TDelegate> : ISafeEvent<TDelegate>
 	private Entry[] snapshot = [];
 	private bool isDirty = false;
 
+	internal int callbackCount => this.callbacks.Count;
+
 	public IDisposable Subscribe(TDelegate handler, bool once = false) {
 		lock (this.callbacks) {
 			this.isDirty = true;
@@ -73,8 +75,6 @@ public abstract class SafeEventBase<TDelegate> : ISafeEvent<TDelegate>
 			}
 		}
 	}
-
-
 }
 
 public sealed class SafeEvent : SafeEventBase<Action> {

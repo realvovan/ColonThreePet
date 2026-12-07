@@ -1,4 +1,6 @@
-﻿using ColonThreePet.Core.Instances;
+﻿using ColonThreePet.Core.Events;
+using ColonThreePet.Core.Instances;
+using ColonThreePet.Core.Interfaces;
 using ColonThreePet.Logging;
 using System.Text;
 
@@ -25,5 +27,12 @@ public static class AnalyzingUtils {
 		Logger.Log(logLevel,
 			$"Main thread:      pending {jobsInfo.PendingDeferQueueMainJobs} on the defer queue, {jobsInfo.PendingInvokationQueueMainJobs} on the invokation queue.");
 		Logger.Log(logLevel, $"Rendering thread: pending {jobsInfo.PendingDeferQueueRenderJobs} on the defer queue.");
+	}
+
+	public static void PrintCallbackCount<TDelegate>(ISafeEvent<TDelegate> @event, LogLevel logLevel = LogLevel.Info)
+		where TDelegate : Delegate
+	{
+		var safeEvent = (SafeEventBase<TDelegate>)@event;
+		Logger.Log(logLevel, safeEvent.callbackCount.ToString());
 	}
 }
