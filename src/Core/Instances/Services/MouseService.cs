@@ -1,5 +1,6 @@
 ﻿using ColonThreePet.Core.Events;
 using ColonThreePet.Core.Math;
+using ColonThreePet.Core.MouseServiceUtils;
 using SharpHook;
 using System.Runtime.InteropServices;
 
@@ -16,7 +17,7 @@ public class MouseService : ServiceInstance {
 	private static extern bool GetCursorPos(out POINT lpPoint);
 
 	// property fields
-	private bool isMousePressed = false;
+	private MouseButtonStates mouseButtonStates = new();
 	//
 
 	private static readonly RunService RunService = Engine.GetService<RunService>();
@@ -27,23 +28,42 @@ public class MouseService : ServiceInstance {
 	/// <summary>Fires when any mouse button is released</summary>
 	public event EventHandler<MouseButtonPressEventArgs>? MouseRelease;
 
-	///<summary>Determines whether any mouse button is pressed</summary>
-	public bool IsMousePressed {
-		get => this.isMousePressed;
-		private set => this.setPropertyAndNotify(ref this.isMousePressed, value);
+	/// <summary>Determines the state of every mouse button.</summary>
+	public MouseButtonStates MouseButtonStates => this.mouseButtonStates;
+
+	private void setMouseButtonState(SharpHook.Data.MouseButton mouseButton, ButtonStates state) {
+		switch (mouseButton) {
+			case SharpHook.Data.MouseButton.Button1:
+				this.mouseButtonStates.LeftButton = state;
+				break;
+			case SharpHook.Data.MouseButton.Button2:
+				this.mouseButtonStates.RightButton = state;
+				break;
+			case SharpHook.Data.MouseButton.Button3:
+				this.mouseButtonStates.MiddleButton = state;
+				break;
+			case SharpHook.Data.MouseButton.Button4:
+				this.mouseButtonStates.XButton1 = state;
+				break;
+			case SharpHook.Data.MouseButton.Button5:
+				this.mouseButtonStates.XButton2 = state;
+				break;
+		}
 	}
 
 	internal void start() {
 		this.globalHook.MousePressed += (_, args) => {
 			RunService.MainThreadContext.Defer(this, nameof(MousePress), () => {
-				this.IsMousePressed = true;
+				this.setMouseButtonState(args.Data.Button, ButtonStates.Pressed);
+				this.notifyPropertyChange(nameof(MouseButtonStates));
 				this.MousePress?.Invoke(this, MouseButtonPressEventArgs.fromSimpleHookArgs(args, ButtonStates.Pressed));
 			});
 		};
 
 		this.globalHook.MouseReleased += (_, args) => {
 			RunService.MainThreadContext.Defer(this, nameof(MouseRelease), () => {
-				this.IsMousePressed = false;
+				this.setMouseButtonState(args.Data.Button, ButtonStates.Released);
+				this.notifyPropertyChange(nameof(MouseButtonStates));
 				this.MouseRelease?.Invoke(this, MouseButtonPressEventArgs.fromSimpleHookArgs(args, ButtonStates.Released));
 			});
 		};
