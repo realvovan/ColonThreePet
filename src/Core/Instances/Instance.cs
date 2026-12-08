@@ -139,9 +139,9 @@ public abstract class Instance {
 	}
 
 	/// <summary>
-	/// Returns <c>true</c> if the <see cref="Instance"/> is an ancestor of the given descendant.
+	/// Returns <c>true</c> if the <see cref="Instance"/> is descendant to a given ancestor.
 	/// </summary>
-	public bool IsAncestorOf(Instance ancestor) {
+	public bool IsDescendantOf(Instance ancestor) {
 		var parent = this.Parent;
 		while (parent is not null) {
 			if (parent == ancestor) return true;
