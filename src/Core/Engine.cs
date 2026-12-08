@@ -70,5 +70,7 @@ public sealed class EngineInstance : Instance {
 		Logger.Warning($"{this} cannot be destroyed because it is the root.");
 	}
 
-	internal EngineInstance() : base(skipThreadVerification: true) { }
+	internal EngineInstance() : base(skipThreadVerification: true) {
+		SynchronizationContext.SetSynchronizationContext(new RunServiceUtils.MainThreadSyncContext());
+	}
 }
