@@ -136,7 +136,7 @@ public abstract class Instance {
 			}
 		}
 		return null;
-	} // check if it has 0 references and if so, then remove it
+	}
 
 	/// <summary>
 	/// Returns <c>true</c> if the <see cref="Instance"/> is an ancestor of the given descendant.

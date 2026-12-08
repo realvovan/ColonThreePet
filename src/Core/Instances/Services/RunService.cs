@@ -25,8 +25,6 @@ public sealed class RunService : ServiceInstance {
 	private readonly MainThreadContext mainThreadContext = new();
 	private readonly Stopwatch sw = Stopwatch.StartNew();
 
-	public double FrameAlpha;
-
 	/// <summary>
 	/// Fires after every physics simulation step
 	/// </summary>
@@ -110,11 +108,6 @@ public sealed class RunService : ServiceInstance {
 		// skips duplicate events
 		//if (e.RenderingTime == lastRenderTime) return;
 		// test if this makes a difference and then decide whether to keep this in the code
-
-		this.FrameAlpha = System.Math.Clamp(
-			(this.sw.Elapsed.TotalSeconds - Volatile.Read(ref this.simTime)) / PHYSICS_STEP,
-			0d, 1d
-		);
 
 		double dt = (e.RenderingTime - lastRenderTime).TotalSeconds;
 		lastRenderTime = e.RenderingTime;
