@@ -50,11 +50,24 @@ sealed class RenderThreadContext : IThreadContext {
 	}
 
 	public void InvokeAsync(Action action) {
-		this.application.Dispatcher.InvokeAsync(action);
+		this.application.Dispatcher.InvokeAsync(() => {
+			try {
+				action();
+			} catch (Exception e) {
+				Logger.Error(e);
+			}
+		});
 	}
 
 	public Task<T> InvokeAsync<T>(Func<T> action) {
-		return this.application.Dispatcher.InvokeAsync(action).Task;
+		return this.application.Dispatcher.InvokeAsync(() => {
+			try {
+				return action();
+			} catch (Exception e) {
+				Logger.Error(e);
+				return default!;
+			}
+		}).Task;
 	}
 
 	/// <inheritdoc cref="Thread.Join"/>
