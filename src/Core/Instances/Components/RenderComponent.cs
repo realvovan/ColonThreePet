@@ -12,8 +12,6 @@ public abstract class RenderComponent : WorldInstanceComponentBase {
 	protected static readonly Func<Point, Point> pointFromScreen
 		= Engine.RunService.renderThreadContext.Scene.PointFromScreen;
 
-	protected bool isAttached = false;
-
 	/// <summary>
 	/// Gets the WPF UI element that is put on the screen.
 	/// </summary>
@@ -53,40 +51,14 @@ public abstract class RenderComponent : WorldInstanceComponentBase {
 		}
 	}
 
-	protected override void onAttached() {
-		if (!this.isActive || this.isAttached) return;
-		this.isAttached = true;
+	protected override void onActivated() {
 		Engine.Workspace.AddDrawable(this.Drawable);
 		Engine.RunService.RenderThreadContext.Defer(this, nameof(onAttached), this.updateDrawable);
 		this.Parent.PropertyChanged += parentPropertyChangeSignal;
 	}
 
-	protected override void onDetached(WorldInstance oldParent) {
-		this.isAttached = false;
+	protected override void onDeactivated(WorldInstance target) {
 		Engine.Workspace.RemoveDrawable(this.Drawable);
-		oldParent.PropertyChanged -= parentPropertyChangeSignal;
-	}
-
-	protected sealed override void updateIsActive() {
-		// logic:
-		// this method runs first then detach then attach
-		//
-		// so when active is toggled (if old == isActive return),
-		//	and you enable it it adds attaches the parent (no check if parent is WorldInstance because isActive guarantees it)
-		//	if you disable it and the current parent is a WorldInstance you hide it (basically this and the condition above
-		//	checks if you toggle isEnabled property or move the parent in or out of the workspace)
-		//
-		// then onDetached may run if this was actually moved out of its parent, thus detaching it from the old parent
-		// and if it was attached to a new parent, onAttach runs and does its job.
-		//
-		// If you re-attach it then (if old == isActive returns) because it'll be active but onDetached and onAttached run
-
-		bool old = this.isActive;
-
-		base.updateIsActive();
-		if (old == this.isActive) return;
-
-		if (this.isActive) this.onAttached();
-		else if (this.Parent is WorldInstance wi) this.onDetached(wi);
+		target.PropertyChanged -= parentPropertyChangeSignal;
 	}
 }

@@ -71,16 +71,10 @@ public sealed class PhysicsComponent : WorldInstanceComponentBase {
 		}
 	}
 
-	/// <summary>
-	/// Updates the <see cref="WorldInstanceComponentBase.IsActive"/> property
-	/// and sets it to <c>true</c> if this component is enabled, parented to a <see cref="WorldInstance"/>,
-	/// is an ancestor to the <see cref="Workspace"/> and is the only <see cref="PhysicsComponent"/> among its siblings.
-	/// </summary>
-	protected override void updateIsActive() {
-		this.IsActive =
-			this.isEnabled
+	protected override bool shouldBeActive() {
+		return this.isEnabled
 			&& this.Parent is WorldInstance
-			&& this.IsAncestorOf(Engine.Workspace)
+			&& this.IsDescendantOf(Engine.Workspace)
 			&& this.Parent.GetChildrenOfType<PhysicsComponent>().Count == 1;
 	}
 
@@ -201,7 +195,7 @@ public sealed class PhysicsComponent : WorldInstanceComponentBase {
 	protected override void onDetached(WorldInstance oldParent) {
 		var siblings = oldParent.GetChildrenOfType<PhysicsComponent>();
 		if (siblings.Count == 1) {
-			siblings[0].updateIsActive();
+			siblings[0].refreshActive();
 		}
 	}
 
