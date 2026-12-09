@@ -29,11 +29,10 @@ public sealed class MouseDetectorComponent : WorldInstanceComponentBase {
 		}
 	}
 
-	/// <summary>
-	/// Fires when the parent <see cref="WorldInstance"/> is either clicked on or the click is released.
-	/// The click state is passed in the <see cref="MouseButtonPressEventArgs"/>.
-	/// </summary>
-	public event EventHandler<MouseButtonPressEventArgs>? MouseEvent;
+	/// <summary>Fires when any mouse button is pressed over the parent <see cref="WorldInstance"/>.</summary>
+	public event EventHandler<MouseButtonPressEventArgs>? MouseDown;
+	/// <summary>Fires when any mouse button is released over the parent <see cref="WorldInstance"/>.</summary>
+	public event EventHandler<MouseButtonPressEventArgs>? MouseUp;
 
 	protected override bool shouldBeActive() {
 		return this.isEnabled
@@ -94,7 +93,8 @@ public sealed class MouseDetectorComponent : WorldInstanceComponentBase {
 	public override void Destroy() {
 		base.Destroy();
 
-		this.MouseEvent = null;
+		this.MouseDown = null;
+		this.MouseUp = null;
 	}
 
 	private void setCursorForRenderComponents(IList<RenderComponent>? components, CursorIcons? cursor) {
@@ -112,23 +112,30 @@ public sealed class MouseDetectorComponent : WorldInstanceComponentBase {
 		Engine.GetService<RunService>().RenderThreadContext.InvokeAsync(() => {
 			foreach (var i in components) {
 				if (unsub) {
-					i.Drawable.MouseDown -= wpfMouseButtonEventHandler;
-					i.Drawable.MouseUp -= wpfMouseButtonEventHandler;
+					i.Drawable.MouseDown -= wpfMouseDownHandler;
+					i.Drawable.MouseUp -= wpfMouseUpHandler;
 				} else {
-					i.Drawable.MouseUp += wpfMouseButtonEventHandler;
-					i.Drawable.MouseDown += wpfMouseButtonEventHandler;
+					i.Drawable.MouseDown += wpfMouseDownHandler;
+					i.Drawable.MouseUp += wpfMouseUpHandler;
 				}
 			}
 		});
 	}
 
 	/// <summary>
-	/// The callback that gets binded to the wpf <see cref="System.Windows.UIElement.MouseDown"/>
-	/// and <see cref="System.Windows.UIElement.MouseUp"/> events.
+	/// The callback that gets bound to the wpf <see cref="System.Windows.UIElement.MouseDown"/> events.
 	/// </summary>
-	private void wpfMouseButtonEventHandler(object sender, MouseButtonEventArgs args) {
-		Engine.GetService<RunService>().MainThreadContext.InvokeAsync(()
-			=> this.MouseEvent?.Invoke(this, MouseButtonPressEventArgs.fromWinMouseButtonArgs(args)));
+	private void wpfMouseDownHandler(object sender, MouseButtonEventArgs args) {
+		Engine.RunService.MainThreadContext.InvokeAsync(()
+			=> this.MouseDown?.Invoke(this, MouseButtonPressEventArgs.fromWinMouseButtonArgs(args)));
+	}
+
+	/// <summary>
+	/// The callback that gets bound to the wpf <see cref="System.Windows.UIElement.MouseUp"/> events.
+	/// </summary>
+	private void wpfMouseUpHandler(object sender, MouseButtonEventArgs args) {
+		Engine.RunService.MainThreadContext.InvokeAsync(()
+			=> this.MouseUp?.Invoke(this, MouseButtonPressEventArgs.fromWinMouseButtonArgs(args)));
 	}
 
 	private static Cursor? getCursor(CursorIcons icon) {
