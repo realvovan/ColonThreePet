@@ -1,6 +1,7 @@
 ﻿using ColonThreePet.Core.Events;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace ColonThreePet.Core.Instances;
 
@@ -17,19 +18,28 @@ public abstract class RenderComponent : WorldInstanceComponentBase {
 	/// </summary>
 	public abstract FrameworkElement Drawable { get; }
 
+	public abstract ScaleTransform ScaleTransform { get; }
+
 	/// <summary>
 	/// Updates the position and size of the UI element on the screen.
 	/// The method is called when the <c>Parent</c> property of the <see cref="RenderComponent"/> is changed
 	/// </summary>
 	protected virtual void updateDrawable() {
 		if (this.Parent is not WorldInstance parent) return;
-		var drawable = this.Drawable;
+
+		// size
 		Point actualSize = pointFromScreen(parent.Size.toPoint());
-		drawable.Width = actualSize.X;
-		drawable.Height = actualSize.Y;
+		this.Drawable.Width = actualSize.X;
+		this.Drawable.Height = actualSize.Y;
+
+		// position
 		Point actualPosition = pointFromScreen(parent.Position.toPoint());
-		Canvas.SetLeft(drawable, actualPosition.X);
-		Canvas.SetTop(drawable, actualPosition.Y);
+		Canvas.SetLeft(this.Drawable, actualPosition.X);
+		Canvas.SetTop(this.Drawable, actualPosition.Y);
+
+		// flipping
+		this.ScaleTransform.ScaleX = parent.layoutScaleX;
+		this.ScaleTransform.ScaleY = parent.layoutScaleY;
 	}
 
 	/// <summary>
@@ -38,17 +48,22 @@ public abstract class RenderComponent : WorldInstanceComponentBase {
 	protected virtual void parentPropertyChangeSignal(object? sender,PropertyChangedEventArgs args) {
 		if (args.PropertyName == "Position")
 			Engine.RunService.RenderThreadContext.Defer(this, args.PropertyName, () => {
-				Point position = pointFromScreen(((WorldInstance)sender!).Position.toPoint());
+				Point position = pointFromScreen(((WorldInstance)this.Parent).Position.toPoint());
 				Canvas.SetLeft(this.Drawable, position.X);
 				Canvas.SetTop(this.Drawable, position.Y);
 			});
-		else if (args.PropertyName == "Size") {
+		else if (args.PropertyName == "Size")
 			Engine.RunService.RenderThreadContext.Defer(this, args.PropertyName, () => {
-				Point size = pointFromScreen(((WorldInstance)sender!).Size.toPoint());
+				Point size = pointFromScreen(((WorldInstance)this.Parent).Size.toPoint());
 				this.Drawable.Width = size.X;
 				this.Drawable.Height = size.Y;
 			});
-		}
+		else if (args.PropertyName == "IsFlippedX" || args.PropertyName == "IsFlippedX")
+			Engine.RunService.RenderThreadContext.Defer(this, "IsFlipped", () => {
+				var parent = (WorldInstance)this.Parent;
+				this.ScaleTransform.ScaleX = parent.layoutScaleX;
+				this.ScaleTransform.ScaleY = parent.layoutScaleY;
+			});
 	}
 
 	protected override void onActivated() {

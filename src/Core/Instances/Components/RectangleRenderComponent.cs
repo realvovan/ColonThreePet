@@ -1,5 +1,6 @@
 ﻿using ColonThreePet.Core.Math;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Shapes;
 
 namespace ColonThreePet.Core.Instances;
@@ -12,9 +13,11 @@ public sealed class RectangleRenderComponent : RenderComponent {
 	private ColorSource backgroundColor = Color3.FromRGB(0,0,0);
 	//
 
-	private readonly Rectangle rect = Engine.GetService<RunService>().RenderThreadContext.Invoke(() => new Rectangle());
+	private Rectangle rect = null!;
+	private ScaleTransform scaleTransform = null!;
 
 	public override FrameworkElement Drawable => this.rect;
+	public override ScaleTransform ScaleTransform => this.scaleTransform;
 
 	public ColorSource BackgroundColor {
 		get => this.backgroundColor;
@@ -27,5 +30,16 @@ public sealed class RectangleRenderComponent : RenderComponent {
 	protected override void updateDrawable() {
 		base.updateDrawable();
 		this.rect.Fill = this.backgroundColor.ToBrush();
+	}
+
+	public RectangleRenderComponent() {
+		Engine.RunService.RenderThreadContext.Invoke(() => {
+			this.rect = new Rectangle();
+
+			this.scaleTransform = new ScaleTransform();
+			this.rect.LayoutTransform = new TransformGroup {
+				Children = [this.scaleTransform]
+			};
+		});
 	}
 }

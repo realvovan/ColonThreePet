@@ -9,11 +9,11 @@ namespace ColonThreePet.Core.Instances;
 /// When parented to <see cref="WorldInstance">, renders its parent as an image on the screen.
 /// </summary>
 public class ImageRenderComponent : RenderComponent {
-	private readonly Image image = Engine.GetService<RunService>().RenderThreadContext.Invoke(() => new Image {
-		Stretch = Stretch.Fill,
-	});
+	private Image image = null!;
+	private ScaleTransform scaleTransform = null!;
 
 	public override FrameworkElement Drawable => this.image;
+	public override ScaleTransform ScaleTransform => this.scaleTransform;
 
 	/// <summary>
 	/// Determines the image that will be shown on the screen.
@@ -43,6 +43,19 @@ public class ImageRenderComponent : RenderComponent {
 	public void SetImage(ImageSource image) {
 		Engine.GetService<RunService>().RenderThreadContext.Defer(this, nameof(this.ImageSource), () => {
 			this.ImageSource = image;
+		});
+	}
+
+	public ImageRenderComponent() {
+		Engine.RunService.RenderThreadContext.Invoke(() => {
+			this.image = new Image {
+				Stretch = Stretch.Fill
+			};
+
+			this.scaleTransform = new ScaleTransform();
+			this.image.LayoutTransform = new TransformGroup {
+				Children = [this.scaleTransform]
+			};
 		});
 	}
 }
