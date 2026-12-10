@@ -8,7 +8,7 @@ namespace ColonThreePet.Core.Instances;
 /// <summary>
 /// The class for in-world objects.
 /// </summary>
-public sealed class WorldInstance : Instance {
+public class WorldInstance : Instance {
 	// property field
 	private Vector2d position = Vector2d.Zero;
 	private Vector2d size = new Vector2d(100d, 100d);
