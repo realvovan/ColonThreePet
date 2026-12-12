@@ -1,5 +1,7 @@
 ﻿using ColonThreePet.Core.Events;
 using ColonThreePet.Logging;
+using NAudio.MediaFoundation;
+using System.IO;
 
 namespace ColonThreePet.Core.Instances;
 
@@ -62,19 +64,39 @@ public sealed class Sound : Instance {
 		set {
 			verifyThread();
 			if (string.Equals(this.path, value, StringComparison.Ordinal)) return;
+			
+			SoundService.SoundTrack? newTrack = null;
+			try {
+				newTrack = string.IsNullOrEmpty(value) ? null : Engine.GetService<SoundService>().Load(value);
+			} catch (MediaFoundationException e) {
+				newTrack = null;
 
-			// Open first so that a bad file doesn't leave it half-changed.
-			SoundService.SoundTrack? newTrack = string.IsNullOrEmpty(value) ? null : Engine.GetService<SoundService>().Load(value);
+				uint code = (uint)e.ErrorCode;
+				if (code == 0xC00D36C4) {
+					Logger.Error($"Couldn't open audio at path {value}. Invalid file format. Internal exception:", e);
+				} else if (code == 0x80070002) {
+					Logger.Error($"Couldn't open audio at path {value}. File does not exist.");
+				} else {
+					Logger.Error($"Couldn't open audio at path {value}. Unknown error. Internal exception:", e);
+				}
+
+			} catch (IOException e) when (e is FileNotFoundException or DirectoryNotFoundException) {
+				Logger.Error($"Couldn't open audio at path {value}. File or directory does not exist.");
+			} catch (Exception e) {
+				Logger.Error($"Couldn't open audio at path {value}. Unknown error. Internal exception:", e);
+			}
 
 			this.Stop();
 			this.releaseTrack();
 
-			this.path = string.IsNullOrEmpty(value) ? null : value;
+			this.path = newTrack is null ? null : value;
 			this.track = newTrack;
 			if (newTrack is not null) {
 				newTrack.Volume = this.volume;
 				newTrack.Finished += onTrackFinished;
 			}
+
+			this.notifyPropertyChange();
 		}
 	}
 
