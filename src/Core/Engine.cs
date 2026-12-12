@@ -25,6 +25,7 @@ public sealed class EngineInstance : Instance {
 
 		this.GetService<Workspace>().WindowClose += this.Stop;
 
+		this.GetService<SoundService>().start();
 		this.GetService<MouseService>().start();
 		this.GetService<Workspace>().start(disableWpf);
 		this.GetService<RunService>().start();
@@ -36,6 +37,7 @@ public sealed class EngineInstance : Instance {
 	public void Stop() {
 		if (!this.isRunning) return;
 		this.isRunning = false;
+		this.GetService<SoundService>().stop();
 		this.GetService<MouseService>().stop();
 		this.GetService<RunService>().stop();
 		this.GetService<Workspace>().stop();
@@ -62,6 +64,7 @@ public sealed class EngineInstance : Instance {
 		addService(new RunService());
 		addService(new Workspace());
 		addService(new MouseService());
+		addService(new SoundService());
 	}
 
 	internal bool isMainThread(int currentThreadId) => this.mainThreadId == currentThreadId;

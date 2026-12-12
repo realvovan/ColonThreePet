@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="NAudio" Version="3.3.0" />
     <PackageReference Include="SharpHook" Version="8.0.3" />
   </ItemGroup>
 
