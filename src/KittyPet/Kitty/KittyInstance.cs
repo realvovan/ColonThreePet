@@ -71,10 +71,16 @@ public class KittyInstance : WorldInstance {
 		Vector2d offset = MouseService.GetMousePosition() - this.Position;
 		IDisposable clickConnection = null!;
 
+		IDisposable renderConnection = Engine.RunService.Render.Subscribe(dt => {
+			this.ImageRenderComponent.RotateTransform.Angle = 10 * Math.Sin(this.sw.ElapsedMilliseconds * 0.004);
+		});
+
 		clickConnection = Engine.RunService.Heartbeat.Subscribe(() => {
 			if (MouseService.MouseButtonStates.LeftButton == ButtonStates.Released) {
 				// mouse was released
 				clickConnection.Dispose();
+				renderConnection.Dispose();
+				Engine.RunService.RenderThreadContext.InvokeAsync(() => this.ImageRenderComponent.RotateTransform.Angle = 0);
 
 				this.PhysicsComponent.IsEnabled = true;
 				if (this.sw.ElapsedMilliseconds - thisClickedAt < 100d) {
