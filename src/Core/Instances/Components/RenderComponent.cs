@@ -18,7 +18,14 @@ public abstract class RenderComponent : WorldInstanceComponentBase {
 	/// </summary>
 	public abstract FrameworkElement Drawable { get; }
 
+	/// <summary>
+	/// Exposes the <see cref="System.Windows.Media.ScaleTransform"/> applied to the <see cref="Drawable"/>.
+	/// </summary>
 	public abstract ScaleTransform ScaleTransform { get; }
+	/// <summary>
+	/// Exposes the <see cref="System.Windows.Media.RotateTransform"/> applied to the <see cref="Drawable"/>.
+	/// </summary>
+	public abstract RotateTransform RotateTransform { get; }
 
 	/// <summary>
 	/// Updates the position and size of the UI element on the screen.

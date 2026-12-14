@@ -15,9 +15,11 @@ public sealed class RectangleRenderComponent : RenderComponent {
 
 	private Rectangle rect = null!;
 	private ScaleTransform scaleTransform = null!;
+	private RotateTransform rotateTransform = null!;
 
 	public override FrameworkElement Drawable => this.rect;
 	public override ScaleTransform ScaleTransform => this.scaleTransform;
+	public override RotateTransform RotateTransform => this.rotateTransform;
 
 	public ColorSource BackgroundColor {
 		get => this.backgroundColor;
@@ -37,8 +39,9 @@ public sealed class RectangleRenderComponent : RenderComponent {
 			this.rect = new Rectangle();
 
 			this.scaleTransform = new ScaleTransform();
+			this.rotateTransform = new RotateTransform();
 			this.rect.LayoutTransform = new TransformGroup {
-				Children = [this.scaleTransform]
+				Children = [this.scaleTransform, this.rotateTransform]
 			};
 		});
 	}

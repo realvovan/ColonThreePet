@@ -8,12 +8,14 @@ namespace ColonThreePet.Core.Instances;
 /// <summary>
 /// When parented to <see cref="WorldInstance">, renders its parent as an image on the screen.
 /// </summary>
-public class ImageRenderComponent : RenderComponent {
+public sealed class ImageRenderComponent : RenderComponent {
 	private Image image = null!;
 	private ScaleTransform scaleTransform = null!;
+	private RotateTransform rotateTransform = null!;
 
 	public override FrameworkElement Drawable => this.image;
 	public override ScaleTransform ScaleTransform => this.scaleTransform;
+	public override RotateTransform RotateTransform => this.rotateTransform;
 
 	/// <summary>
 	/// Determines the image that will be shown on the screen.
@@ -53,8 +55,9 @@ public class ImageRenderComponent : RenderComponent {
 			};
 
 			this.scaleTransform = new ScaleTransform();
+			this.rotateTransform = new RotateTransform();
 			this.image.LayoutTransform = new TransformGroup {
-				Children = [this.scaleTransform]
+				Children = [this.scaleTransform, this.rotateTransform]
 			};
 		});
 	}
