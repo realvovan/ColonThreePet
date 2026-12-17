@@ -12,7 +12,7 @@ namespace ColonThreePet.Core.RunServiceUtils;
 /// Any changes to the Instances must be invoked on this thread.
 /// </summary>
 sealed class MainThreadContext : IThreadContext {
-	private readonly Dictionary<(object, string), Action> onPhysicsActionsQueue = new();
+	private readonly ConcurrentDictionary<(object, string), Action> onPhysicsActionsQueue = new();
 	private readonly ConcurrentQueue<Action> invokationQueue = new();
 
 	/// <summary>
@@ -21,15 +21,11 @@ sealed class MainThreadContext : IThreadContext {
 	internal (int deferCount, int invokationQueueCount) jobCounts => (this.onPhysicsActionsQueue.Count, this.invokationQueue.Count);
 
 	public void Defer(object owner, string key, Action action) {
-		lock (this.onPhysicsActionsQueue) {
-			this.onPhysicsActionsQueue[(owner, key)] = action;
-		}
+		this.onPhysicsActionsQueue[(owner, key)] = action;
 	}
 
 	public void Defer(string key, Action action) {
-		lock (this.onPhysicsActionsQueue) {
-			this.onPhysicsActionsQueue[(this, key)] = action;
-		}
+		this.onPhysicsActionsQueue[(this, key)] = action;
 	}
 
 	public void Invoke(Action action) {
@@ -94,12 +90,10 @@ sealed class MainThreadContext : IThreadContext {
 	/// Invokes all the <see cref="Action"/>s inside the defer queue made by any of the <c>Defer()</c> methods and clears the queue
 	/// </summary>
 	public void FlushRenderActionsQueue() {
-		lock (this.onPhysicsActionsQueue) {
-			foreach (var i in this.onPhysicsActionsQueue) {
-				i.Value.Invoke();
-			}
-			this.onPhysicsActionsQueue.Clear();
+		foreach (var i in this.onPhysicsActionsQueue) {
+			i.Value.Invoke();
 		}
+		this.onPhysicsActionsQueue.Clear();
 	}
 
 	/// <summary>

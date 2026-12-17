@@ -1,5 +1,6 @@
 ﻿using ColonThreePet.Core.Interfaces;
 using ColonThreePet.Logging;
+using System.Collections.Concurrent;
 using System.Windows;
 using System.Windows.Media.Animation;
 
@@ -16,7 +17,7 @@ sealed class RenderThreadContext : IThreadContext {
 
 	private Application application = null!;
 	private MainScene scene = null!;
-	private Dictionary<(object, string), Action> onRenderActionsQueue = null!;
+	private ConcurrentDictionary<(object, string), Action> onRenderActionsQueue = null!;
 
 	public Application Application => this.application;
 
@@ -28,15 +29,11 @@ sealed class RenderThreadContext : IThreadContext {
 	internal int jobCount => this.onRenderActionsQueue?.Count ?? 0;
 
 	public void Defer(object owner, string key, Action action) {
-		lock (this.onRenderActionsQueue) {
-			this.onRenderActionsQueue[(owner, key)] = action;
-		}
+		this.onRenderActionsQueue[(owner, key)] = action;
 	}
 
 	public void Defer(string key, Action action) {
-		lock (this.onRenderActionsQueue) {
-			this.onRenderActionsQueue[(this, key)] = action;
-		}
+		this.onRenderActionsQueue[(this, key)] = action;
 	}
 
 	public void Invoke(Action action) {
@@ -79,12 +76,10 @@ sealed class RenderThreadContext : IThreadContext {
 	/// Invokes all the <see cref="Action"/>s inside the defer queue made by any of the <c>Defer()</c> methods and clears the queue
 	/// </summary>
 	public void FlushRenderActionsQueue() {
-		lock (this.onRenderActionsQueue) {
-			foreach (var i in this.onRenderActionsQueue) {
-				i.Value.Invoke();
-			}
-			this.onRenderActionsQueue.Clear();
+		foreach (var i in this.onRenderActionsQueue) {
+			i.Value.Invoke();
 		}
+		this.onRenderActionsQueue.Clear();
 	}
 
 	public RenderThreadContext() {
