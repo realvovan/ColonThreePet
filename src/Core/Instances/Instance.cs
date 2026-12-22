@@ -257,15 +257,17 @@ public abstract class Instance {
 	/// <param name="propertyName">Name of the property to be passed in <see cref="PropertyChangedEventArgs"/>.
 	/// If not provided, the name of the called will be used
 	/// </param>
-	protected void setPropertyAndNotify<T>(ref T property, T value, [CallerMemberName] string? propertyName = null) {
+	/// <returns>Returns <see langword="true"/> if the property was updated, <see langword="false"/> otherwise.</returns>
+	protected bool setPropertyAndNotify<T>(ref T property, T value, [CallerMemberName] string? propertyName = null) {
 		verifyThread();
 		if (this.isDestroyed) {
 			Logger.Warning($"{this} is destroyed and cannot be modified.");
-			return;
+			return false;
 		}
-		if (Object.Equals(property, value)) return;
+		if (Object.Equals(property, value)) return false;
 		property = value;
 		this.PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName!));
+		return true;
 	}
 	// this exists in case you cannot use setPropertyAndNotify<T>(...)
 	/// <summary>
