@@ -75,7 +75,7 @@ public abstract class RenderComponent : WorldInstanceComponentBase {
 
 	protected override void onActivated() {
 		Engine.Workspace.AddDrawable(this.Drawable);
-		Engine.RunService.RenderThreadContext.Defer(this, nameof(onAttached), this.updateDrawable);
+		Engine.RunService.RenderThreadContext.Defer(this, nameof(onActivated), this.updateDrawable);
 		this.Parent.PropertyChanged += parentPropertyChangeSignal;
 	}
 
