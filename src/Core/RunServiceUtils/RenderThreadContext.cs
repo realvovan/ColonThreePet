@@ -1,6 +1,8 @@
 ﻿using ColonThreePet.Core.Interfaces;
 using ColonThreePet.Logging;
 using System.Collections.Concurrent;
+using System.IO;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Media.Animation;
 
@@ -36,13 +38,25 @@ sealed class RenderThreadContext : IThreadContext {
 		this.onRenderActionsQueue[(this, key)] = action;
 	}
 
-	public void Invoke(Action action) {
-		Logger.Info($"Invoking action on render thread. Note this blocks the calling thread until render thread responds.");
+	public void Invoke(
+		Action action,
+		[CallerFilePath] string? callerFilePath = null,
+		[CallerLineNumber] int callerLineNumber = -1
+	) {
+		Logger.Info(
+			$"[{Path.GetFileName(callerFilePath)}:{callerLineNumber}] is invoking action on render thread. Note this blocks the calling thread until render thread responds."
+		);
 		this.application.Dispatcher.Invoke(action);
 	}
 
-	public T Invoke<T>(Func<T> action) {
-		Logger.Info($"Invoking func on render thread. Note this blocks the calling thread until render thread responds.");
+	public T Invoke<T>(
+		Func<T> action,
+		[CallerFilePath] string? callerFilePath = null,
+		[CallerLineNumber] int callerLineNumber = -1
+	) {
+		Logger.Info(
+			$"[{Path.GetFileName(callerFilePath)}:{callerLineNumber}] is invoking func on render thread. Note this blocks the calling thread until render thread responds."
+		);
 		return this.application.Dispatcher.Invoke(action);
 	}
 

@@ -2,6 +2,8 @@
 using ColonThreePet.Core.Interfaces;
 using ColonThreePet.Core.Instances;
 using ColonThreePet.Logging;
+using System.Runtime.CompilerServices;
+using System.IO;
 
 namespace ColonThreePet.Core.RunServiceUtils;
 
@@ -28,13 +30,19 @@ sealed class MainThreadContext : IThreadContext {
 		this.onPhysicsActionsQueue[(this, key)] = action;
 	}
 
-	public void Invoke(Action action) {
+	public void Invoke(
+		Action action,
+		[CallerFilePath] string? callerFilePath = null,
+		[CallerLineNumber] int callerLineNumber = -1
+	) {
 		if (isMainThread()) {
 			action();
 			return;
 		}
 
-		Logger.Info($"Invoking action on main thread. Note this blocks the calling thread until main thread responds.");
+		Logger.Info(
+			$"[{Path.GetFileName(callerFilePath)}:{callerLineNumber}] is invoking action on main thread. Note this blocks the calling thread until main thread responds."
+		);
 		var tcs = new TaskCompletionSource();
 		this.invokationQueue.Enqueue(() => {
 			try {
@@ -47,10 +55,16 @@ sealed class MainThreadContext : IThreadContext {
 		tcs.Task.GetAwaiter().GetResult();
 	}
 
-	public T Invoke<T>(Func<T> action) {
+	public T Invoke<T>(
+		Func<T> action,
+		[CallerFilePath] string? callerFilePath = null,
+		[CallerLineNumber] int callerLineNumber = -1
+	) {
 		if (isMainThread()) return action();
 
-		Logger.Info($"Invoking action on main thread. Note this blocks the calling thread until main thread responds.");
+		Logger.Info(
+			$"[{Path.GetFileName(callerFilePath)}:{callerLineNumber}] is invoking action on main thread. Note this blocks the calling thread until main thread responds."
+		);
 		var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
 		this.invokationQueue.Enqueue(() => {
 			try {

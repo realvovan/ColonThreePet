@@ -1,4 +1,6 @@
-﻿namespace ColonThreePet.Core.Interfaces;
+﻿using System.Runtime.CompilerServices;
+
+namespace ColonThreePet.Core.Interfaces;
 
 /// <summary>
 /// Represents a thread that you may invoke actions on.
@@ -21,12 +23,25 @@ public interface IThreadContext {
 	/// <summary>
 	/// Executes the specifed <see cref="Action"/> synchronously on the <see cref="Thread"/>, represented by this context object.
 	/// </summary>
-	void Invoke(Action action);
+	/// <param name="action">Action to be invoked on the thread.</param>
+	/// <param name="callerFilePath">Path to the file that called this method. This parameter is needed for logging and is passed automatically.</param>
+	/// <param name="callerLineNumber">Line number that called this method. This parameter is needed for logging and is passed automatically.</param>
+	void Invoke(
+		Action action,
+		[CallerFilePath] string? callerFilePath = null,
+		[CallerLineNumber] int callerLineNumber = -1
+	);
 	/// <summary>
 	/// Executes the specifed <see cref="Func{TResult}"/> synchronously on the <see cref="Thread"/>, represented by this context object.
 	/// </summary>
 	/// <returns>The value returned by <paramref name="action"/></returns>
-	T Invoke<T>(Func<T> action);
+	/// <param name="action">Func to be invoked on the thread.</param>
+	/// <param name="callerFilePath">Path to the file that called this method. This parameter is needed for logging and is passed automatically.</param>
+	/// <param name="callerLineNumber">Line number that called this method. This parameter is needed for logging and is passed automatically.</param>
+	T Invoke<T>(
+		Func<T> action,
+		[CallerFilePath] string? callerFilePath = null,
+		[CallerLineNumber] int callerLineNumber = -1);
 	/// <summary>
 	/// Executes the specifed <see cref="Action"/> asynchronously on the <see cref="Thread"/>, represented by this context object.
 	/// </summary>
