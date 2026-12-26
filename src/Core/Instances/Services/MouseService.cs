@@ -1,6 +1,6 @@
 ﻿using ColonThreePet.Core.Events;
 using ColonThreePet.Core.Math;
-using ColonThreePet.Core.MouseServiceUtils;
+using ColonThreePet.Core.InputUtils;
 using SharpHook;
 using System.Runtime.InteropServices;
 

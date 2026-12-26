@@ -1,23 +1,10 @@
-﻿using ColonThreePet.Core.Instances;
+﻿using ColonThreePet.Core.InputUtils;
+using ColonThreePet.Core.Instances;
 using ColonThreePet.Core.Math;
 using SharpHook;
 using System.Windows.Input;
 
 namespace ColonThreePet.Core.Events;
-
-public enum MouseButtons {
-	Left,
-	Middle,
-	Right,
-	XButton1,
-	XButton2,
-	Unknown
-}
-
-public enum ButtonStates {
-	Released,
-	Pressed
-}
 
 public class MouseButtonPressEventArgs : EventArgs {
 	public MouseButtons Button { get; init; }

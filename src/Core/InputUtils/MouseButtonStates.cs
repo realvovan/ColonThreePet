@@ -1,6 +1,6 @@
 ﻿using ColonThreePet.Core.Events;
 
-namespace ColonThreePet.Core.MouseServiceUtils;
+namespace ColonThreePet.Core.InputUtils;
 
 /// <summary>
 /// Represents the state of every mouse button.
