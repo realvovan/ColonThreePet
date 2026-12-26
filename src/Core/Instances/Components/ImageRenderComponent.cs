@@ -6,7 +6,7 @@ using System.Windows.Media.Imaging;
 namespace ColonThreePet.Core.Instances;
 
 /// <summary>
-/// When parented to <see cref="WorldInstance">, renders its parent as an image on the screen.
+///When parented to a <see cref="WorldInstanceComponentBase"/>, renders it as an image on the screen.
 /// </summary>
 public sealed class ImageRenderComponent : RenderComponent {
 	private Image image = null!;

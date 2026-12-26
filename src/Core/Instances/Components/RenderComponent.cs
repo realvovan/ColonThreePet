@@ -28,8 +28,9 @@ public abstract class RenderComponent : WorldInstanceComponentBase {
 	public abstract RotateTransform RotateTransform { get; }
 
 	/// <summary>
-	/// Updates the position and size of the UI element on the screen.
-	/// The method is called when the <c>Parent</c> property of the <see cref="RenderComponent"/> is changed
+	/// This method is called on the render thread when this <see cref="RenderComponent"/>
+	/// becomes active in the world. The method is intended to be used to update the <see cref="Drawable"/>'s
+	/// properties when the RenderComponent becomes active
 	/// </summary>
 	protected virtual void updateDrawable() {
 		if (this.Parent is not WorldInstance parent) return;
