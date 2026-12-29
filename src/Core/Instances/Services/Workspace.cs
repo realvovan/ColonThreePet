@@ -69,35 +69,49 @@ public sealed class Workspace : ServiceInstance {
 		this.WindowClose = null;
 	}
 
-	public void AddDrawable(UIElement drawable) {
-		Engine.RunService.deferToRender(drawable, "DrawableAction", rtc => {
-			if (rtc.Scene.MainCanvas.Children.Contains(drawable)) return;
-			rtc.Scene.MainCanvas.Children.Add(drawable);
+	public void AddUIElement(UIElement element) {
+		Engine.RunService.deferToRender(element, "DrawableAction", rtc => {
+			if (rtc.Scene.MainCanvas.Children.Contains(element)) return;
+			rtc.Scene.MainCanvas.Children.Add(element);
 		});
 	}
 
-	public void RemoveDrawable(UIElement drawable) {
-		Engine.RunService.deferToRender(drawable, "DrawableAction", rtc => {
-			rtc.Scene.MainCanvas.Children.Remove(drawable);
+	public void RemoveUIElement(UIElement element) {
+		Engine.RunService.deferToRender(element, "DrawableAction", rtc => {
+			rtc.Scene.MainCanvas.Children.Remove(element);
 		});
+	}
+
+	internal void addRenderComponent(RenderComponent component) {
+		var group = getNearestWorldGroupAncestor(component);
+		if (group is not null) {
+			group.AddUIElement(component.Drawable);
+			return;
+		}
+		this.AddUIElement(component.Drawable);
+	}
+
+	internal void removeRenderComponent(RenderComponent component) {
+		var group = getNearestWorldGroupAncestor(component);
+		if (group is not null) {
+			group.RemoveUIElement(component.Drawable);
+			return;
+		}
+		this.RemoveUIElement(component.Drawable);
 	}
 
 	private void onDescendantsChanged(object? sender, DescendantChangedArgs args) {
-		void recursivePhysicsCompChange(Instance instance, DescendantChangedArgs.ChangeType changeType) {
-			if (instance is PhysicsComponent pc) {
-				if (args.TypeOfChange == DescendantChangedArgs.ChangeType.Added) {
-					this.physicsComponentsIndex.Add(pc);
-				} else {
-					this.physicsComponentsIndex.Remove(pc);
-				}
-			}
-
-			instance.ForEachChild(c => {
-				recursivePhysicsCompChange(c, args.TypeOfChange);
-			});
+		if (args.Descendant is PhysicsComponent pc) {
+			if (args.TypeOfChange == DescendantChangedArgs.ChangeType.Added)
+				this.physicsComponentsIndex.Add(pc);
+			else
+				this.physicsComponentsIndex.Remove(pc);
+		} else if (args.Descendant is WorldGroup wg) {
+			if (args.TypeOfChange == DescendantChangedArgs.ChangeType.Added)
+				this.AddUIElement(wg.canvas);
+			else
+				this.RemoveUIElement(wg.canvas);
 		}
-
-		recursivePhysicsCompChange(args.Descendant, args.TypeOfChange);
 	}
 
 	internal Workspace() : base() {
@@ -122,5 +136,14 @@ public sealed class Workspace : ServiceInstance {
 			}
 			rtc.Scene.Loaded += onLoaded;
 		});
+	}
+
+	private static WorldGroup? getNearestWorldGroupAncestor(Instance instance) {
+		var parent = instance.Parent;
+		while (parent is not null) {
+			if (parent is WorldGroup) return (WorldGroup)parent;
+			parent = parent.Parent;
+		}
+		return null;
 	}
 }
