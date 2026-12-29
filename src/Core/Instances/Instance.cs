@@ -25,30 +25,24 @@ public abstract class Instance {
 	/// </summary>
 	public event EventHandler<PropertyChangedEventArgs>? PropertyChanged;
 	/// <summary>
-	/// Fires after a descendant is either added or removed.
-	/// Propagates to all descendants, not just the direct children.
+	/// Fires after a descendant is either added or is about to be removed.
 	/// </summary>
-	public event EventHandler<DescendantChangedArgs> DescendantsChanged = static (sender,args) => {
-		// recursively propagate the event to all ancestors
-		if (sender is Instance instance && instance.Parent is not null) {
-			instance.Parent.DescendantsChanged.Invoke(instance.Parent,args);
-		}
-	};
+	public event EventHandler<DescendantChangedArgs>? DescendantsChanged;
 	/// <summary>
 	/// Fires when the <see cref="Instance.Parent"/> property of this object or any of its ancestors is changed.
 	/// </summary>
 	public event EventHandler<AncestryChangedArgs> AncestryChanged = static (sender,args) => {
-		// recursively propagate the event to all descendants
+		//recursively propagate the event to all descendants
 		if (sender is Instance instance) {
 			instance.ForEachChild(c => {
-				c.AncestryChanged.Invoke(c,args);
+				c.AncestryChanged.Invoke(c, args);
 			});
 		}
 	};
-	/// <summary>
-	/// Fires after a child is either added or is about to be removed.
-	/// </summary>
-	public event EventHandler<DescendantChangedArgs>? ChildChanged;
+/// <summary>
+/// Fires after a direct child is either added or is about to be removed.
+/// </summary>
+public event EventHandler<DescendantChangedArgs>? ChildChanged;
 
 	public Instance this[string name] {
 		get {
@@ -217,13 +211,22 @@ public abstract class Instance {
 		// If the parent is the same, do nothing
 		if (this.parent == parent) return;
 
+		// Circular relation cannot be forced
+		for (Instance? instance = parent; instance is not null; instance = instance.parent) {
+			if (instance == this)
+				throw new InvalidOperationException($"Setting the parent of {this} to {parent} would result in a circular relation.");
+		}
+
+		// DescendantsChanged event on the old/new parents must be called for all descendants of @this and @this
+		var subtree = this.getSubtree();
+
 		// Remove from old parent
 		if (this.parent is not null && this.parent.children.TryGetValue(this.Name, out var bucket)) {
 			int index = bucket.IndexOf(this);
 			if (index != -1) {
 				// event called before the removing
 				this.parent.ChildChanged?.Invoke(this.parent, new DescendantChangedArgs(this, DescendantChangedArgs.ChangeType.Removing));
-				this.parent.DescendantsChanged.Invoke(this.parent, new DescendantChangedArgs(this, DescendantChangedArgs.ChangeType.Removing));
+				InstanceDescendatnsChangedDispatcher.DispatchBatch(subtree, DescendantChangedArgs.ChangeType.Removing);
 				bucket.RemoveAt(index);
 				if (bucket.Count == 0) this.parent.children.Remove(this.Name); // Remove the bucket if it's empty
 			}
@@ -244,8 +247,37 @@ public abstract class Instance {
 		this.AncestryChanged.Invoke(this, new AncestryChangedArgs(this, oldParent!));
 		if (parent is not null) {
 			parent.ChildChanged?.Invoke(parent, new DescendantChangedArgs(this, DescendantChangedArgs.ChangeType.Added));
-			parent.DescendantsChanged.Invoke(parent, new DescendantChangedArgs(this, DescendantChangedArgs.ChangeType.Added));
+			InstanceDescendatnsChangedDispatcher.DispatchBatch(subtree, DescendantChangedArgs.ChangeType.Added);
 		}
+	}
+
+	internal void raiseDescendantChanged(object sender, DescendantChangedArgs args) => this.DescendantsChanged?.Invoke(sender, args);
+
+	private IList<Instance> getSubtree() {
+		var result = new List<Instance> { this };
+		for (int i = 0; i < result.Count; i++) {
+			result.AddRange(result[i].GetChildren());
+		}
+		return result;
+	}
+
+	public override string ToString() => $"[{this.GetType().Name}] {this.Name}";
+
+	protected Instance() {
+		verifyThread();
+		this.name = this.GetType().Name;
+	}
+
+	/// <summary>
+	/// This constructor should only be used for creating the <see cref="EngineInstance"/>
+	/// as attempting to verify the thread will throw an exception.
+	/// </summary>
+	/// <param name="skipThreadVerification">If set to <c>false</c>, will perform identically to the parameterless constructor.</param>
+	internal Instance(bool skipThreadVerification) {
+		if (!skipThreadVerification) {
+			verifyThread();
+		}
+		this.name = this.GetType().Name;
 	}
 
 	/// <summary>
@@ -287,24 +319,5 @@ public abstract class Instance {
 		if (!Engine.Instance.isMainThread(Environment.CurrentManagedThreadId)) {
 			throw new InvalidThreadException();
 		}
-	}
-
-	public override string ToString() => $"[{this.GetType().Name}] {this.Name}";
-
-	protected Instance() {
-		verifyThread();
-		this.name = this.GetType().Name;
-	}
-
-	/// <summary>
-	/// This constructor should only be used for creating the <see cref="EngineInstance"/>
-	/// as attempting to verify the thread will throw an exception.
-	/// </summary>
-	/// <param name="skipThreadVerification">If set to <c>false</c>, will perform identically to the parameterless constructor.</param>
-	internal Instance(bool skipThreadVerification) {
-		if (!skipThreadVerification) {
-			verifyThread();
-		}
-		this.name = this.GetType().Name;
 	}
 }
