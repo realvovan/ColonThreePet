@@ -181,6 +181,21 @@ public class KittyInstance : WorldInstance {
 
 		this.ImageRenderComponent.SetImage(ImageResources.CatIdle);
 
+		void onAncestryChanged(object? sender, AncestryChangedArgs args) {
+			if (!this.IsDescendantOf(Engine.Workspace)) return;
+			
+			var startupSound = new Sound {
+				Parent = this,
+				Name = "StartupSound",
+				Path = Path.Combine(AppContext.BaseDirectory, "assets", "Sounds", "Startup.wav")
+			};
+			startupSound.Stopped += (sender, args) => ((Sound)sender!).Destroy();
+			startupSound.Play();
+
+			this.AncestryChanged -= onAncestryChanged;
+		}
+		this.AncestryChanged += onAncestryChanged;
+
 		this.setUpEventListeners();
 	}
 }
