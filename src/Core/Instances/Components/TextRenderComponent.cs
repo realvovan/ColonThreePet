@@ -2,7 +2,6 @@
 using ColonThreePet.Core.Math;
 using ColonThreePet.Core.TextUtils;
 using ColonThreePet.Logging;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -103,7 +102,10 @@ public sealed class TextRenderComponent : RenderComponent {
 		set {
 			bool updated = this.setPropertyAndNotify(ref this.text, value);
 			if (!updated) return;
-			Engine.RunService.RenderThreadContext.Defer(this, nameof(Text), () => this.textBlock.Text = this.text);
+			Engine.RunService.RenderThreadContext.Defer(this, nameof(Text), () => {
+				this.textBlock.Text = this.text;
+				this.tryFitText();
+			});
 		}
 	}
 
@@ -113,8 +115,10 @@ public sealed class TextRenderComponent : RenderComponent {
 		set {
 			bool updated = this.setPropertyAndNotify(ref this.fontFamily, value);
 			if (!updated) return;
-			Engine.RunService.RenderThreadContext.Defer(this, nameof(FontFamily), ()
-				=> this.textBlock.FontFamily = new FontFamily(this.fontFamily));
+			Engine.RunService.RenderThreadContext.Defer(this, nameof(FontFamily), () => {
+				this.textBlock.FontFamily = new FontFamily(this.fontFamily);
+				this.tryFitText();
+			});
 		}
 	}
 
@@ -124,7 +128,10 @@ public sealed class TextRenderComponent : RenderComponent {
 		set {
 			bool updated = this.setPropertyAndNotify(ref this.textAlignment, value);
 			if (!updated) return;
-			Engine.RunService.RenderThreadContext.Defer(this, nameof(TextAlignment), () => this.textBlock.TextAlignment = this.textAlignment);
+			Engine.RunService.RenderThreadContext.Defer(this, nameof(TextAlignment), () => {
+				this.textBlock.TextAlignment = this.textAlignment;
+				this.tryFitText();
+			});
 		}
 	}
 
@@ -166,6 +173,8 @@ public sealed class TextRenderComponent : RenderComponent {
 
 				this.textBlock.FontWeight = this.fontStyle.IsBold ? FontWeights.Bold : FontWeights.Normal;
 				this.textBlock.FontStyle = this.fontStyle.IsItalic ? FontStyles.Italic : FontStyles.Normal;
+
+				this.tryFitText();
 			});
 		}
 	}
@@ -177,15 +186,7 @@ public sealed class TextRenderComponent : RenderComponent {
 	private void fitText() {
 		if (this.Parent is not WorldInstance parent) return;
 
-		double fontSize = FontScaleCalc.GetScaledFontSize(
-			this.text,
-			parent.Size,
-			this.textBlock.FontFamily,
-			this.textBlock.FontStyle,
-			this.textBlock.FontWeight,
-			this.textBlock.FontStretch,
-			VisualTreeHelper.GetDpi(this.textBlock).PixelsPerDip
-		);
+		double fontSize = FontScaleCalc.GetMaxFontSize(this.textBlock, parent.Size);
 
 		// updates the font size on ui
 		// (remember this method must be called on the ui thread since it reads ui properties)
@@ -194,6 +195,10 @@ public sealed class TextRenderComponent : RenderComponent {
 		// tells the main thread to update Instance property
 		Engine.RunService.MainThreadContext.Defer(this, nameof(FontSize), ()
 			=> this.setPropertyAndNotify(ref this.fontSize, (float)fontSize, nameof(FontSize)));
+	}
+
+	private void tryFitText() {
+		if (this.textScaled && this.isActive) this.fitText();
 	}
 
 	/// <summary>
@@ -232,7 +237,7 @@ public sealed class TextRenderComponent : RenderComponent {
 			this.Drawable.Width = size.X;
 			this.Drawable.Height = size.Y;
 
-			if (this.textScaled && this.isActive) this.fitText(); // update font size when the size of the parent changes
+			this.tryFitText(); // update font size when the size of the parent changes
 		});
 	}
 
