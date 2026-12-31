@@ -9,7 +9,7 @@ using System.Windows.Media;
 namespace ColonThreePet.Core.Instances;
 
 /// <summary>
-/// When parented to a <see cref="WorldInstanceComponentBase"/>, renders it as text on the screen.
+/// When parented to a <see cref="WorldInstance"/>, renders it as text on the screen.
 /// </summary>
 public sealed class TextRenderComponent : RenderComponent {
 	// property fields
