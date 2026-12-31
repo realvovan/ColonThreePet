@@ -21,7 +21,7 @@ public sealed class TextRenderComponent : RenderComponent {
 	private string text = null!;
 	private string fontFamily = "Times New Roman";
 	private TextAlignment textAlignment = TextAlignment.Left;
-	private bool textScaled = false;
+	private bool isTextScaled = false;
 	private TextUtils.FontStyle fontStyle;
 	//
 
@@ -85,8 +85,8 @@ public sealed class TextRenderComponent : RenderComponent {
 	public float FontSize {
 		get => this.fontSize;
 		set {
-			if (this.textScaled) {
-				Logger.Warning($"Cannot change font size of {this} because TextScaled property is set to true");
+			if (this.isTextScaled) {
+				Logger.Warning($"Cannot change font size of {this} because IsTextScaled property is set to true");
 				return;
 			}
 
@@ -136,10 +136,10 @@ public sealed class TextRenderComponent : RenderComponent {
 	}
 
 	/// <summary>Determines whether font size is automatically scaled to the parent <see cref="WorldInstance"/>.</summary>
-	public bool TextScaled {
-		get => this.textScaled;
+	public bool IsTextScaled {
+		get => this.isTextScaled;
 		set {
-			bool updated = this.setPropertyAndNotify(ref this.textScaled, value);
+			bool updated = this.setPropertyAndNotify(ref this.isTextScaled, value);
 			if (!updated || !value || !this.isActive) return;
 			Engine.RunService.RenderThreadContext.Defer(this, nameof(fitText), this.fitText);
 		}
@@ -198,7 +198,7 @@ public sealed class TextRenderComponent : RenderComponent {
 	}
 
 	private void tryFitText() {
-		if (this.textScaled && this.isActive) this.fitText();
+		if (this.isTextScaled && this.isActive) this.fitText();
 	}
 
 	/// <summary>
@@ -224,7 +224,7 @@ public sealed class TextRenderComponent : RenderComponent {
 	protected override void updateDrawable() {
 		base.updateDrawable();
 
-		if (this.textScaled) this.fitText(); // update font size when the parent is changed
+		if (this.isTextScaled) this.fitText(); // update font size when the parent is changed
 	}
 
 	protected override void parentPropertyChangeSignal(object? sender, PropertyChangedEventArgs args) {
